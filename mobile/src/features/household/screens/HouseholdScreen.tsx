@@ -1,0 +1,163 @@
+import { View, Text, FlatList, RefreshControl, TouchableOpacity } from 'react-native';
+import { useState } from 'react';
+import { useThemeStore } from '../../../store';
+import { colors, typography, spacing } from '../../../theme';
+import { Card, Button, Input, BottomSheet, Loader, EmptyState, useToast } from '../../../components';
+import { useHousehold, useCreateHousehold, useInviteMember, useRemoveMember } from '../hooks/useHousehold';
+
+export function HouseholdScreen() {
+  const scheme = useThemeStore((s) => s.scheme);
+  const theme = colors[scheme];
+  const toast = useToast();
+  const { data: household, isLoading, refetch, isRefetching } = useHousehold();
+  const createMutation = useCreateHousehold();
+  const inviteMutation = useInviteMember();
+  const removeMutation = useRemoveMember();
+  const [showCreate, setShowCreate] = useState(false);
+  const [showInvite, setShowInvite] = useState(false);
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [role, setRole] = useState<'ADMIN' | 'MEMBER'>('MEMBER');
+
+  const handleCreate = async () => {
+    if (!name.trim()) return;
+    try {
+      await createMutation.mutateAsync(name.trim());
+      setShowCreate(false);
+      setName('');
+      toast.show({ message: 'Household created', type: 'success' });
+    } catch {
+      toast.show({ message: 'Failed to create household', type: 'error' });
+    }
+  };
+
+  const handleInvite = async () => {
+    if (!email.trim()) return;
+    try {
+      await inviteMutation.mutateAsync({ email: email.trim(), role });
+      setShowInvite(false);
+      setEmail('');
+      toast.show({ message: 'Member invited', type: 'success' });
+    } catch {
+      toast.show({ message: 'Failed to invite member', type: 'error' });
+    }
+  };
+
+  if (isLoading) return <Loader />;
+
+  if (!household) {
+    return (
+      <View style={{ flex: 1, backgroundColor: theme.background, justifyContent: 'center' }}>
+        <EmptyState icon="🏠" title="No household yet" subtitle="Create one to get started" />
+        <View style={{ padding: spacing.xl }}>
+          <Button title="Create Household" onPress={() => setShowCreate(true)} />
+        </View>
+
+        <BottomSheet visible={showCreate} onClose={() => setShowCreate(false)} title="Create Household">
+          <View style={{ gap: spacing.lg }}>
+            <Input
+              label="Household Name"
+              placeholder="e.g. Smith Family"
+              value={name}
+              onChangeText={setName}
+            />
+            <Button title="Create" onPress={handleCreate} loading={createMutation.isPending} />
+          </View>
+        </BottomSheet>
+      </View>
+    );
+  }
+
+  return (
+    <View style={{ flex: 1, backgroundColor: theme.background }}>
+      <View style={{ padding: spacing.xl, paddingBottom: spacing.md }}>
+        <Text style={[typography.heading1, { color: theme.text }]}>{household.name}</Text>
+        <Text style={[typography.body, { color: theme.textSecondary }]}>
+          {household.members.length} members
+        </Text>
+      </View>
+
+      <FlatList
+        data={household.members ?? []}
+        keyExtractor={(item) => item.id}
+        contentContainerStyle={{ padding: spacing.xl, paddingTop: 0, gap: spacing.md }}
+        refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={refetch} />}
+        renderItem={({ item }) => (
+          <Card>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+              <View style={{
+                width: 40, height: 40, borderRadius: 20,
+                backgroundColor: theme.primary,
+                alignItems: 'center', justifyContent: 'center',
+              }}>
+                <Text style={{ color: '#fff', fontSize: 18, fontWeight: '700' }}>
+                  {item.user.name.charAt(0).toUpperCase()}
+                </Text>
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={[typography.bodyBold, { color: theme.text }]}>{item.user.name}</Text>
+                <Text style={[typography.caption, { color: theme.textSecondary }]}>{item.user.email}</Text>
+              </View>
+              <View style={{
+                paddingHorizontal: spacing.sm,
+                paddingVertical: 2,
+                borderRadius: 8,
+                backgroundColor: item.role === 'OWNER' ? theme.primary + '20' : theme.surface,
+              }}>
+                <Text style={[typography.small, { color: item.role === 'OWNER' ? theme.primary : theme.textSecondary, fontWeight: '700' }]}>
+                  {item.role}
+                </Text>
+              </View>
+              {item.role !== 'OWNER' && (
+                <TouchableOpacity onPress={() => removeMutation.mutate(item.id)}>
+                  <Text style={[typography.caption, { color: theme.error }]}>Remove</Text>
+                </TouchableOpacity>
+              )}
+            </View>
+          </Card>
+        )}
+      />
+
+      <View style={{ padding: spacing.xl, paddingTop: 0 }}>
+        <Button title="Invite Member" onPress={() => setShowInvite(true)} />
+      </View>
+
+      <BottomSheet visible={showInvite} onClose={() => setShowInvite(false)} title="Invite Member">
+        <View style={{ gap: spacing.lg }}>
+          <Input
+            label="Email"
+            placeholder="member@email.com"
+            keyboardType="email-address"
+            autoCapitalize="none"
+            value={email}
+            onChangeText={setEmail}
+          />
+          <Text style={[typography.captionBold, { color: theme.textSecondary }]}>Role</Text>
+          <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+            <TouchableOpacity
+              onPress={() => setRole('MEMBER')}
+              style={{
+                flex: 1, paddingVertical: spacing.sm, borderRadius: 20,
+                backgroundColor: role === 'MEMBER' ? theme.primary : theme.input,
+                alignItems: 'center',
+              }}
+            >
+              <Text style={[typography.caption, { color: role === 'MEMBER' ? '#fff' : theme.text }]}>Member</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress={() => setRole('ADMIN')}
+              style={{
+                flex: 1, paddingVertical: spacing.sm, borderRadius: 20,
+                backgroundColor: role === 'ADMIN' ? theme.primary : theme.input,
+                alignItems: 'center',
+              }}
+            >
+              <Text style={[typography.caption, { color: role === 'ADMIN' ? '#fff' : theme.text }]}>Admin</Text>
+            </TouchableOpacity>
+          </View>
+          <Button title="Send Invite" onPress={handleInvite} loading={inviteMutation.isPending} />
+        </View>
+      </BottomSheet>
+    </View>
+  );
+}

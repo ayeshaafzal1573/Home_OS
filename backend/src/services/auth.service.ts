@@ -1,0 +1,97 @@
+import bcrypt from 'bcryptjs';
+import crypto from 'crypto';
+import { userRepository, refreshTokenRepository } from '../repositories/user.repository';
+import { signAccessToken, signRefreshToken, verifyRefreshToken } from '../utils/jwt';
+import { ConflictError, UnauthorizedError, NotFoundError, AppError } from '../utils/errors';
+import { env } from '../config/env';
+
+export const authService = {
+  register: async (name: string, email: string, password: string) => {
+    const existing = await userRepository.findByEmail(email);
+    if (existing) throw new ConflictError('An account with this email already exists');
+
+    const hashedPassword = await bcrypt.hash(password, 12);
+    const user = await userRepository.create({ name, email, password: hashedPassword });
+
+    const payload = { userId: user.id, email: user.email };
+    const accessToken = signAccessToken(payload);
+    const refreshToken = signRefreshToken(payload);
+
+    const expiresAt = new Date();
+    expiresAt.setDate(expiresAt.getDate() + 7);
+    await refreshTokenRepository.create({
+      token: refreshToken,
+      expiresAt,
+      user: { connect: { id: user.id } },
+    });
+
+    const { password: _, ...userWithoutPassword } = user;
+    return { user: userWithoutPassword, accessToken, refreshToken };
+  },
+
+  login: async (email: string, password: string) => {
+    const user = await userRepository.findByEmail(email);
+    if (!user) throw new UnauthorizedError('Invalid email or password');
+
+    const isMatch = await bcrypt.compare(password, user.password);
+    if (!isMatch) throw new UnauthorizedError('Invalid email or password');
+
+    const payload = { userId: user.id, email: user.email };
+    const accessToken = signAccessToken(payload);
+    const refreshToken = signRefreshToken(payload);
+
+    const expiresAt = new Date();
+    expiresAt.setDate(expiresAt.getDate() + 7);
+    await refreshTokenRepository.create({
+      token: refreshToken,
+      expiresAt,
+      user: { connect: { id: user.id } },
+    });
+
+    const { password: _, ...userWithoutPassword } = user;
+    return { user: userWithoutPassword, accessToken, refreshToken };
+  },
+
+  refresh: async (token: string) => {
+    const stored = await refreshTokenRepository.findByToken(token);
+    if (!stored || stored.expiresAt < new Date()) {
+      throw new UnauthorizedError('Invalid or expired refresh token');
+    }
+
+    const payload = verifyRefreshToken(token);
+    const accessToken = signAccessToken({ userId: payload.userId, email: payload.email });
+    return { accessToken };
+  },
+
+  logout: async (token: string) => {
+    await refreshTokenRepository.deleteByToken(token).catch(() => {});
+  },
+
+  forgotPassword: async (email: string) => {
+    const user = await userRepository.findByEmail(email);
+    if (!user) return; // Silent — don't reveal whether email exists
+
+    const resetToken = crypto.randomBytes(32).toString('hex');
+    const resetTokenExpiry = new Date(Date.now() + 60 * 60 * 1000); // 1 hour
+    await userRepository.update(user.id, { resetToken, resetTokenExpiry });
+
+    // TODO: send email with reset link
+    // emailService.sendPasswordReset(email, resetToken);
+  },
+
+  resetPassword: async (token: string, newPassword: string) => {
+    const user = await userRepository.findByResetToken(token);
+    if (!user || !user.resetTokenExpiry || user.resetTokenExpiry < new Date()) {
+      throw new AppError('Invalid or expired reset token', 400);
+    }
+
+    const hashedPassword = await bcrypt.hash(newPassword, 12);
+    await userRepository.update(user.id, {
+      password: hashedPassword,
+      resetToken: null,
+      resetTokenExpiry: null,
+    });
+
+    await refreshTokenRepository.deleteAllByUser(user.id);
+  },
+};

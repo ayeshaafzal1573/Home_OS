@@ -1,0 +1,262 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─────────────────────────────────────────────
+// ENUMS
+// ─────────────────────────────────────────────
+
+enum HouseholdRole {
+  OWNER
+  ADMIN
+  MEMBER
+}
+
+enum BillStatus {
+  PENDING
+  PAID
+  OVERDUE
+}
+
+enum TaskStatus {
+  TODO
+  IN_PROGRESS
+  DONE
+}
+
+// ─────────────────────────────────────────────
+// USERS
+// ─────────────────────────────────────────────
+
+model User {
+  id                String    @id @default(uuid())
+  name              String
+  email             String    @unique
+  password          String
+  avatar            String?
+  isEmailVerified   Boolean   @default(false)
+  emailVerifyToken  String?
+  resetToken        String?
+  resetTokenExpiry  DateTime?
+  fcmToken          String?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  // Relations
+  ownedHouseholds   Household[]        @relation("HouseholdOwner")
+  memberships       HouseholdMember[]
+  expenses          Expense[]          @relation("ExpensePaidBy")
+  createdExpenses   Expense[]          @relation("ExpenseCreatedBy")
+  assignedTasks     Task[]
+  refreshTokens     RefreshToken[]
+
+  @@map("users")
+}
+
+model RefreshToken {
+  id        String   @id @default(uuid())
+  token     String   @unique
+  userId    String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("refresh_tokens")
+}
+
+// ─────────────────────────────────────────────
+// HOUSEHOLD
+// ─────────────────────────────────────────────
+
+model Household {
+  id        String   @id @default(uuid())
+  name      String
+  ownerId   String
+  createdAt DateTime @default(now())
+
+  // Relations
+  owner         User              @relation("HouseholdOwner", fields: [ownerId], references: [id])
+  members       HouseholdMember[]
+  expenses      Expense[]
+  bills         Bill[]
+  groceryLists  GroceryList[]
+  tasks         Task[]
+  appliances    Appliance[]
+  documents     Document[]
+  categories    ExpenseCategory[]
+
+  @@map("households")
+}
+
+model HouseholdMember {
+  id          String        @id @default(uuid())
+  householdId String
+  userId      String
+  role        HouseholdRole @default(MEMBER)
+  joinedAt    DateTime      @default(now())
+
+  household Household @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([householdId, userId])
+  @@map("household_members")
+}
+
+// ─────────────────────────────────────────────
+// EXPENSES
+// ─────────────────────────────────────────────
+
+model ExpenseCategory {
+  id          String    @id @default(uuid())
+  householdId String?
+  name        String
+  icon        String?
+  isDefault   Boolean   @default(false)
+  createdAt   DateTime  @default(now())
+
+  household Household? @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  expenses  Expense[]
+
+  @@map("expense_categories")
+}
+
+model Expense {
+  id          String   @id @default(uuid())
+  householdId String
+  categoryId  String
+  amount      Decimal  @db.Decimal(10, 2)
+  description String
+  receipt     String?
+  expenseDate DateTime
+  paidById    String
+  createdById String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  household   Household       @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  category    ExpenseCategory @relation(fields: [categoryId], references: [id])
+  paidBy      User            @relation("ExpensePaidBy", fields: [paidById], references: [id])
+  createdBy   User            @relation("ExpenseCreatedBy", fields: [createdById], references: [id])
+
+  @@map("expenses")
+}
+
+// ─────────────────────────────────────────────
+// BILLS
+// ─────────────────────────────────────────────
+
+model Bill {
+  id          String     @id @default(uuid())
+  householdId String
+  billType    String
+  amount      Decimal    @db.Decimal(10, 2)
+  dueDate     DateTime
+  status      BillStatus @default(PENDING)
+  paidDate    DateTime?
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  household Household @relation(fields: [householdId], references: [id], onDelete: Cascade)
+
+  @@map("bills")
+}
+
+// ─────────────────────────────────────────────
+// GROCERY
+// ─────────────────────────────────────────────
+
+model GroceryList {
+  id          String   @id @default(uuid())
+  householdId String
+  name        String
+  createdById String
+  createdAt   DateTime @default(now())
+
+  household Household     @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  items     GroceryItem[]
+
+  @@map("grocery_lists")
+}
+
+model GroceryItem {
+  id        String   @id @default(uuid())
+  listId    String
+  title     String
+  quantity  String   @default("1")
+  completed Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  list GroceryList @relation(fields: [listId], references: [id], onDelete: Cascade)
+
+  @@map("grocery_items")
+}
+
+// ─────────────────────────────────────────────
+// TASKS
+// ─────────────────────────────────────────────
+
+model Task {
+  id          String     @id @default(uuid())
+  householdId String
+  assignedToId String?
+  title       String
+  description String?
+  dueDate     DateTime?
+  status      TaskStatus @default(TODO)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  household  Household @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  assignedTo User?     @relation(fields: [assignedToId], references: [id], onDelete: SetNull)
+
+  @@map("tasks")
+}
+
+// ─────────────────────────────────────────────
+// APPLIANCES
+// ─────────────────────────────────────────────
+
+model Appliance {
+  id           String    @id @default(uuid())
+  householdId  String
+  name         String
+  brand        String?
+  purchaseDate DateTime?
+  warrantyUntil DateTime?
+  invoice      String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  household Household @relation(fields: [householdId], references: [id], onDelete: Cascade)
+
+  @@map("appliances")
+}
+
+// ─────────────────────────────────────────────
+// DOCUMENTS
+// ─────────────────────────────────────────────
+
+model Document {
+  id          String   @id @default(uuid())
+  householdId String
+  title       String
+  category    String
+  fileUrl     String
+  fileSize    Int?
+  mimeType    String?
+  uploadedById String
+  createdAt   DateTime @default(now())
+
+  household Household @relation(fields: [householdId], references: [id], onDelete: Cascade)
+
+  @@map("documents")
+}
