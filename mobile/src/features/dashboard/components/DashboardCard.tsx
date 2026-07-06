@@ -15,8 +15,14 @@ export function DashboardCard({ title, value, icon }: DashboardCardProps) {
 
   return (
     <Card style={{ flex: 1, gap: spacing.sm }}>
-      <Text style={{ fontSize: 28 }}>{icon}</Text>
-      <Text style={[typography.caption, { color: theme.textSecondary }]}>{title}</Text>
+      <View style={{
+        width: 40, height: 40, borderRadius: 20,
+        backgroundColor: theme.secondary,
+        alignItems: 'center', justifyContent: 'center',
+      }}>
+        <Text style={{ fontSize: 18 }}>{icon}</Text>
+      </View>
+      <Text style={[typography.caption, { color: theme.textSecondary, marginTop: spacing.xs }]}>{title}</Text>
       <Text style={[typography.heading2, { color: theme.text }]}>{value}</Text>
     </Card>
   );

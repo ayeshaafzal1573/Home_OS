@@ -1,8 +1,8 @@
 import { View, Text, FlatList, RefreshControl, TouchableOpacity } from 'react-native';
 import { useState } from 'react';
 import { useThemeStore } from '../../../store';
-import { colors, typography, spacing } from '../../../theme';
-import { Card, Button, Input, BottomSheet, EmptyState, Loader, useToast } from '../../../components';
+import { colors, typography, spacing, borderRadius } from '../../../theme';
+import { Card, Button, Input, BottomSheet, EmptyState, Loader, useToast, DatePickerInput } from '../../../components';
 import { useExpenses, useExpenseCategories, useCreateExpense, useDeleteExpense } from '../hooks/useExpenses';
 import { useAuthStore } from '../../../store';
 
@@ -43,22 +43,25 @@ export function ExpensesScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.background }}>
-      <View style={{ padding: spacing.xl, paddingBottom: spacing.md }}>
+      <View style={{ padding: spacing.xl, paddingBottom: spacing.sm }}>
         <Text style={[typography.heading1, { color: theme.text }]}>Expenses</Text>
+        <Text style={[typography.body, { color: theme.textSecondary, marginTop: spacing.xs }]}>
+          Track your spending
+        </Text>
       </View>
 
       <FlatList
         data={data?.expenses ?? []}
         keyExtractor={(item) => item.id}
-        contentContainerStyle={{ padding: spacing.xl, paddingTop: 0, gap: spacing.md }}
+        contentContainerStyle={{ padding: spacing.xl, paddingTop: 0, gap: spacing.md, paddingBottom: spacing.xxxxl }}
         refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={refetch} />}
         ListEmptyComponent={<EmptyState icon="💰" title="No expenses yet" subtitle="Add your first expense" />}
         renderItem={({ item }) => (
           <Card>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
               <View style={{ flex: 1 }}>
                 <Text style={[typography.bodyBold, { color: theme.text }]}>{item.description}</Text>
-                <Text style={[typography.caption, { color: theme.textSecondary }]}>
+                <Text style={[typography.caption, { color: theme.textSecondary, marginTop: 2 }]}>
                   {item.category.name} • {new Date(item.expenseDate).toLocaleDateString()}
                 </Text>
                 <Text style={[typography.caption, { color: theme.textSecondary }]}>
@@ -66,11 +69,11 @@ export function ExpensesScreen() {
                 </Text>
               </View>
               <View style={{ alignItems: 'flex-end', gap: spacing.xs }}>
-                <Text style={[typography.heading3, { color: theme.error }]}>
+                <Text style={[typography.bodyBold, { color: theme.error }]}>
                   -${Number(item.amount).toFixed(2)}
                 </Text>
                 <TouchableOpacity onPress={() => deleteMutation.mutate(item.id)}>
-                  <Text style={[typography.caption, { color: theme.error }]}>Delete</Text>
+                  <Text style={[typography.small, { color: theme.error }]}>Delete</Text>
                 </TouchableOpacity>
               </View>
             </View>
@@ -78,7 +81,7 @@ export function ExpensesScreen() {
         )}
       />
 
-      <View style={{ padding: spacing.xl, paddingTop: 0 }}>
+      <View style={{ padding: spacing.xl, paddingTop: 0, paddingBottom: spacing.xxl }}>
         <Button title="Add Expense" onPress={() => setShowSheet(true)} />
       </View>
 
@@ -97,24 +100,23 @@ export function ExpensesScreen() {
             value={form.amount}
             onChangeText={(v) => setForm({ ...form, amount: v })}
           />
-          <Input
+          <DatePickerInput
             label="Date"
-            placeholder="YYYY-MM-DD"
             value={form.expenseDate}
-            onChangeText={(v) => setForm({ ...form, expenseDate: v })}
+            onChange={(v) => setForm({ ...form, expenseDate: v })}
           />
 
-          <Text style={[typography.captionBold, { color: theme.textSecondary }]}>Category</Text>
+          <Text style={[typography.label, { color: theme.textSecondary }]}>Category</Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
             {categories?.map((cat) => (
               <TouchableOpacity
                 key={cat.id}
                 onPress={() => setForm({ ...form, categoryId: cat.id })}
                 style={{
-                  paddingHorizontal: spacing.md,
+                  paddingHorizontal: spacing.lg,
                   paddingVertical: spacing.sm,
                   backgroundColor: form.categoryId === cat.id ? theme.primary : theme.input,
-                  borderRadius: 20,
+                  borderRadius: borderRadius.full,
                 }}
               >
                 <Text style={[typography.caption, { color: form.categoryId === cat.id ? '#fff' : theme.text }]}>
@@ -124,14 +126,14 @@ export function ExpensesScreen() {
             ))}
           </View>
 
-          <Text style={[typography.captionBold, { color: theme.textSecondary }]}>Paid By</Text>
+          <Text style={[typography.label, { color: theme.textSecondary }]}>Paid By</Text>
           <TouchableOpacity
             onPress={() => user && setForm({ ...form, paidById: user.id })}
             style={{
-              paddingHorizontal: spacing.md,
+              paddingHorizontal: spacing.lg,
               paddingVertical: spacing.sm,
               backgroundColor: form.paidById === user?.id ? theme.primary : theme.input,
-              borderRadius: 20,
+              borderRadius: borderRadius.full,
               alignSelf: 'flex-start',
             }}
           >

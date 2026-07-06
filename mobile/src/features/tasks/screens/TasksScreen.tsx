@@ -1,14 +1,14 @@
 import { View, Text, FlatList, RefreshControl, TouchableOpacity } from 'react-native';
 import { useState } from 'react';
 import { useThemeStore, useAuthStore } from '../../../store';
-import { colors, typography, spacing } from '../../../theme';
-import { Card, Button, Input, BottomSheet, EmptyState, Loader, useToast } from '../../../components';
+import { colors, typography, spacing, borderRadius } from '../../../theme';
+import { Card, Button, Input, BottomSheet, EmptyState, Loader, useToast, DatePickerInput } from '../../../components';
 import { useTasks, useCreateTask, useUpdateTask, useDeleteTask } from '../hooks/useTasks';
 
 const statusColors: Record<string, string> = {
-  TODO: '#f59e0b',
-  IN_PROGRESS: '#3b82f6',
-  DONE: '#22c55e',
+  TODO: '#F59E0B',
+  IN_PROGRESS: '#6C63FF',
+  DONE: '#10B981',
 };
 
 export function TasksScreen() {
@@ -52,66 +52,83 @@ export function TasksScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.background }}>
-      <View style={{ padding: spacing.xl, paddingBottom: spacing.md }}>
+      <View style={{ padding: spacing.xl, paddingBottom: spacing.sm }}>
         <Text style={[typography.heading1, { color: theme.text }]}>Tasks</Text>
+        <Text style={[typography.body, { color: theme.textSecondary, marginTop: spacing.xs }]}>
+          Keep track of what needs to get done
+        </Text>
       </View>
 
       <FlatList
         data={data?.tasks ?? []}
         keyExtractor={(item) => item.id}
-        contentContainerStyle={{ padding: spacing.xl, paddingTop: 0, gap: spacing.md }}
+        contentContainerStyle={{ padding: spacing.xl, paddingTop: 0, gap: spacing.md, paddingBottom: spacing.xxxxl }}
         refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={refetch} />}
         ListEmptyComponent={<EmptyState icon="✅" title="No tasks" subtitle="Add your first task" />}
         renderItem={({ item }) => (
-          <Card>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-              <TouchableOpacity
-                onPress={() => handleStatusChange(item.id, item.status)}
-                style={{ flex: 1 }}
-              >
-                <Text style={[
-                  typography.bodyBold, { color: theme.text },
-                  item.status === 'DONE' && { textDecorationLine: 'line-through', color: theme.textSecondary },
-                ]}>
-                  {item.title}
-                </Text>
-                {item.description && (
-                  <Text style={[typography.caption, { color: theme.textSecondary, marginTop: spacing.xs }]}>
-                    {item.description}
-                  </Text>
-                )}
-                {item.dueDate && (
-                  <Text style={[typography.small, { color: theme.warning, marginTop: spacing.xs }]}>
-                    Due: {new Date(item.dueDate).toLocaleDateString()}
-                  </Text>
-                )}
-                {item.assignedTo && (
-                  <Text style={[typography.small, { color: theme.textSecondary, marginTop: spacing.xs }]}>
-                    Assigned to: {item.assignedTo.name}
-                  </Text>
-                )}
-              </TouchableOpacity>
-              <View style={{ alignItems: 'flex-end', gap: spacing.xs }}>
-                <View style={{
-                  paddingHorizontal: spacing.sm,
-                  paddingVertical: 2,
-                  borderRadius: 8,
-                  backgroundColor: statusColors[item.status] + '20',
-                }}>
-                  <Text style={[typography.small, { color: statusColors[item.status], fontWeight: '700' }]}>
-                    {item.status.replace('_', ' ')}
-                  </Text>
+          <TouchableOpacity onPress={() => handleStatusChange(item.id, item.status)} activeOpacity={0.7}>
+            <Card>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                <View style={{ flex: 1, flexDirection: 'row', gap: spacing.md, alignItems: 'flex-start' }}>
+                  <View style={{
+                    width: 24, height: 24, borderRadius: 12,
+                    borderWidth: 2, borderColor: item.status === 'DONE' ? theme.success : theme.primary,
+                    backgroundColor: item.status === 'DONE' ? theme.success : 'transparent',
+                    alignItems: 'center', justifyContent: 'center',
+                    marginTop: 2,
+                  }}>
+                    {item.status === 'DONE' && (
+                      <Text style={{ color: '#fff', fontSize: 12, fontWeight: '700' }}>✓</Text>
+                    )}
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={[
+                      typography.bodyBold, { color: theme.text },
+                      item.status === 'DONE' && { textDecorationLine: 'line-through', color: theme.textSecondary },
+                    ]}>
+                      {item.title}
+                    </Text>
+                    {item.description && (
+                      <Text style={[typography.caption, { color: theme.textSecondary, marginTop: spacing.xs }]}>
+                        {item.description}
+                      </Text>
+                    )}
+                    <View style={{ flexDirection: 'row', gap: spacing.sm, marginTop: spacing.xs }}>
+                      {item.dueDate && (
+                        <Text style={[typography.small, { color: theme.warning }]}>
+                          Due: {new Date(item.dueDate).toLocaleDateString()}
+                        </Text>
+                      )}
+                      {item.assignedTo && (
+                        <Text style={[typography.small, { color: theme.textSecondary }]}>
+                          {item.assignedTo.name}
+                        </Text>
+                      )}
+                    </View>
+                  </View>
                 </View>
-                <TouchableOpacity onPress={() => deleteMutation.mutate(item.id)}>
-                  <Text style={[typography.caption, { color: theme.error }]}>Delete</Text>
-                </TouchableOpacity>
+                <View style={{ alignItems: 'flex-end', gap: spacing.xs }}>
+                  <View style={{
+                    paddingHorizontal: spacing.sm,
+                    paddingVertical: 3,
+                    borderRadius: borderRadius.sm,
+                    backgroundColor: statusColors[item.status] + '20',
+                  }}>
+                    <Text style={[typography.small, { color: statusColors[item.status], fontWeight: '700' }]}>
+                      {item.status.replace('_', ' ')}
+                    </Text>
+                  </View>
+                  <TouchableOpacity onPress={() => deleteMutation.mutate(item.id)}>
+                    <Text style={[typography.small, { color: theme.error }]}>Delete</Text>
+                  </TouchableOpacity>
+                </View>
               </View>
-            </View>
-          </Card>
+            </Card>
+          </TouchableOpacity>
         )}
       />
 
-      <View style={{ padding: spacing.xl, paddingTop: 0 }}>
+      <View style={{ padding: spacing.xl, paddingTop: 0, paddingBottom: spacing.xxl }}>
         <Button title="Add Task" onPress={() => setShowSheet(true)} />
       </View>
 
@@ -130,11 +147,10 @@ export function TasksScreen() {
             onChangeText={(v) => setForm({ ...form, description: v })}
             multiline
           />
-          <Input
+          <DatePickerInput
             label="Due Date (optional)"
-            placeholder="YYYY-MM-DD"
             value={form.dueDate}
-            onChangeText={(v) => setForm({ ...form, dueDate: v })}
+            onChange={(v) => setForm({ ...form, dueDate: v })}
           />
           <Button title="Create" onPress={handleCreate} loading={createMutation.isPending} />
         </View>

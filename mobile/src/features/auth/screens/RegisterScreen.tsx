@@ -13,7 +13,7 @@ export function RegisterScreen() {
   const scheme = useThemeStore((s) => s.scheme);
   const theme = colors[scheme];
   const { register, isRegistering, registerError } = useAuth();
-  const { control, handleSubmit, formState: { errors } } = useRegisterForm();
+  const { setValue, handleSubmit, formState: { errors } } = useRegisterForm();
 
   const onSubmit = async (data: { name: string; email: string; password: string }) => {
     try {
@@ -27,18 +27,18 @@ export function RegisterScreen() {
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
     >
       <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', padding: spacing.xxl }}>
-        <Text style={[typography.display, { color: theme.text, marginBottom: spacing.xs }]}>
-          Create Account
-        </Text>
-        <Text style={[typography.body, { color: theme.textSecondary, marginBottom: spacing.xxxxl }]}>
-          Join a household
-        </Text>
+        <View style={{ alignItems: 'center', marginBottom: spacing.xxxxl }}>
+          <Text style={[typography.display, { color: theme.text }]}>Create Account</Text>
+          <Text style={[typography.body, { color: theme.textSecondary, marginTop: spacing.xs }]}>
+            Join a household
+          </Text>
+        </View>
 
         <View style={{ gap: spacing.lg }}>
           <Input
             label="Name"
             placeholder="Your full name"
-            onChangeText={(v) => control._updateFieldAndValidate('name', v)}
+            onChangeText={(v) => setValue('name', v, { shouldValidate: true })}
             error={errors.name?.message}
           />
           <Input
@@ -46,21 +46,21 @@ export function RegisterScreen() {
             placeholder="Enter your email"
             keyboardType="email-address"
             autoCapitalize="none"
-            onChangeText={(v) => control._updateFieldAndValidate('email', v)}
+            onChangeText={(v) => setValue('email', v, { shouldValidate: true })}
             error={errors.email?.message}
           />
           <Input
             label="Password"
             placeholder="At least 8 characters"
             secureTextEntry
-            onChangeText={(v) => control._updateFieldAndValidate('password', v)}
+            onChangeText={(v) => setValue('password', v, { shouldValidate: true })}
             error={errors.password?.message}
           />
           <Input
             label="Confirm Password"
             placeholder="Repeat your password"
             secureTextEntry
-            onChangeText={(v) => control._updateFieldAndValidate('confirmPassword', v)}
+            onChangeText={(v) => setValue('confirmPassword', v, { shouldValidate: true })}
             error={errors.confirmPassword?.message}
           />
 

@@ -39,4 +39,5 @@ export const STORAGE_KEYS = {
   REFRESH_TOKEN: 'refresh_token',
   THEME: 'theme',
   BIOMETRIC_ENABLED: 'biometric_enabled',
+  ONBOARDING_COMPLETED: 'onboarding_completed',
 } as const;

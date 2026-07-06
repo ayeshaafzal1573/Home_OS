@@ -1,7 +1,7 @@
 import { View, Text, FlatList, RefreshControl, TouchableOpacity } from 'react-native';
 import { useState } from 'react';
 import { useThemeStore } from '../../../store';
-import { colors, typography, spacing } from '../../../theme';
+import { colors, typography, spacing, borderRadius } from '../../../theme';
 import { Card, Button, Input, BottomSheet, Loader, EmptyState, useToast } from '../../../components';
 import { useHousehold, useCreateHousehold, useInviteMember, useRemoveMember } from '../hooks/useHousehold';
 
@@ -70,23 +70,23 @@ export function HouseholdScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.background }}>
-      <View style={{ padding: spacing.xl, paddingBottom: spacing.md }}>
+      <View style={{ padding: spacing.xl, paddingBottom: spacing.sm }}>
         <Text style={[typography.heading1, { color: theme.text }]}>{household.name}</Text>
-        <Text style={[typography.body, { color: theme.textSecondary }]}>
-          {household.members.length} members
+        <Text style={[typography.body, { color: theme.textSecondary, marginTop: spacing.xs }]}>
+          {household.members.length} {household.members.length === 1 ? 'member' : 'members'}
         </Text>
       </View>
 
       <FlatList
         data={household.members ?? []}
         keyExtractor={(item) => item.id}
-        contentContainerStyle={{ padding: spacing.xl, paddingTop: 0, gap: spacing.md }}
+        contentContainerStyle={{ padding: spacing.xl, paddingTop: 0, gap: spacing.md, paddingBottom: spacing.xxxxl }}
         refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={refetch} />}
         renderItem={({ item }) => (
           <Card>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
               <View style={{
-                width: 40, height: 40, borderRadius: 20,
+                width: 44, height: 44, borderRadius: 22,
                 backgroundColor: theme.primary,
                 alignItems: 'center', justifyContent: 'center',
               }}>
@@ -96,12 +96,12 @@ export function HouseholdScreen() {
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={[typography.bodyBold, { color: theme.text }]}>{item.user.name}</Text>
-                <Text style={[typography.caption, { color: theme.textSecondary }]}>{item.user.email}</Text>
+                <Text style={[typography.caption, { color: theme.textSecondary, marginTop: 2 }]}>{item.user.email}</Text>
               </View>
               <View style={{
-                paddingHorizontal: spacing.sm,
-                paddingVertical: 2,
-                borderRadius: 8,
+                paddingHorizontal: spacing.md,
+                paddingVertical: 3,
+                borderRadius: borderRadius.sm,
                 backgroundColor: item.role === 'OWNER' ? theme.primary + '20' : theme.surface,
               }}>
                 <Text style={[typography.small, { color: item.role === 'OWNER' ? theme.primary : theme.textSecondary, fontWeight: '700' }]}>
@@ -110,7 +110,7 @@ export function HouseholdScreen() {
               </View>
               {item.role !== 'OWNER' && (
                 <TouchableOpacity onPress={() => removeMutation.mutate(item.id)}>
-                  <Text style={[typography.caption, { color: theme.error }]}>Remove</Text>
+                  <Text style={[typography.small, { color: theme.error }]}>Remove</Text>
                 </TouchableOpacity>
               )}
             </View>
@@ -118,7 +118,7 @@ export function HouseholdScreen() {
         )}
       />
 
-      <View style={{ padding: spacing.xl, paddingTop: 0 }}>
+      <View style={{ padding: spacing.xl, paddingTop: 0, paddingBottom: spacing.xxl }}>
         <Button title="Invite Member" onPress={() => setShowInvite(true)} />
       </View>
 
@@ -132,12 +132,12 @@ export function HouseholdScreen() {
             value={email}
             onChangeText={setEmail}
           />
-          <Text style={[typography.captionBold, { color: theme.textSecondary }]}>Role</Text>
+          <Text style={[typography.label, { color: theme.textSecondary }]}>Role</Text>
           <View style={{ flexDirection: 'row', gap: spacing.sm }}>
             <TouchableOpacity
               onPress={() => setRole('MEMBER')}
               style={{
-                flex: 1, paddingVertical: spacing.sm, borderRadius: 20,
+                flex: 1, paddingVertical: spacing.sm, borderRadius: borderRadius.full,
                 backgroundColor: role === 'MEMBER' ? theme.primary : theme.input,
                 alignItems: 'center',
               }}
@@ -147,7 +147,7 @@ export function HouseholdScreen() {
             <TouchableOpacity
               onPress={() => setRole('ADMIN')}
               style={{
-                flex: 1, paddingVertical: spacing.sm, borderRadius: 20,
+                flex: 1, paddingVertical: spacing.sm, borderRadius: borderRadius.full,
                 backgroundColor: role === 'ADMIN' ? theme.primary : theme.input,
                 alignItems: 'center',
               }}

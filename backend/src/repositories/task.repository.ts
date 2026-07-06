@@ -36,4 +36,14 @@ export const taskRepository = {
 
   pendingCount: (householdId: string) =>
     prisma.task.count({ where: { householdId, status: { not: 'DONE' } } }),
+
+  pendingTasks: (householdId: string, limit = 10) =>
+    prisma.task.findMany({
+      where: { householdId, status: { not: 'DONE' } },
+      include: {
+        assignedTo: { select: { id: true, name: true, avatar: true } },
+      },
+      orderBy: { dueDate: 'asc' },
+      take: limit,
+    }),
 };

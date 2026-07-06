@@ -15,7 +15,7 @@ export function Input({ label, error, style, containerStyle, ...props }: InputPr
   return (
     <View style={[{ gap: spacing.xs }, containerStyle]}>
       {label && (
-        <Text style={[typography.captionBold, { color: theme.textSecondary }]}>{label}</Text>
+        <Text style={[typography.label, { color: theme.textSecondary }]}>{label}</Text>
       )}
       <TextInput
         placeholderTextColor={theme.textSecondary}
@@ -25,17 +25,18 @@ export function Input({ label, error, style, containerStyle, ...props }: InputPr
             paddingHorizontal: spacing.lg,
             backgroundColor: theme.input,
             borderRadius: borderRadius.md,
-            borderWidth: 1,
-            borderColor: error ? theme.error : theme.border,
+            borderWidth: error ? 1.5 : 0,
+            borderColor: error ? theme.error : undefined,
             color: theme.text,
-            fontSize: 16,
+            fontSize: 15,
+            fontWeight: '400',
           },
           style,
         ]}
         {...props}
       />
       {error && (
-        <Text style={[typography.small, { color: theme.error }]}>{error}</Text>
+        <Text style={[typography.small, { color: theme.error, marginTop: spacing.xs }]}>{error}</Text>
       )}
     </View>
   );

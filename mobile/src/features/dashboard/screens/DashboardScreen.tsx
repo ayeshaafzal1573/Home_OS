@@ -1,9 +1,23 @@
-import { View, Text, ScrollView, RefreshControl } from 'react-native';
+import { View, Text, ScrollView, RefreshControl, TouchableOpacity } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useThemeStore, useAuthStore } from '../../../store';
 import { colors, typography, spacing } from '../../../theme';
-import { Card, Loader } from '../../../components';
-import { DashboardCard } from '../components/DashboardCard';
+import { Loader } from '../../../components';
+import { BudgetCard } from '../components/BudgetCard';
+import { StatCards } from '../components/StatCards';
+import { PieChart } from '../components/PieChart';
+import { QuickActions } from '../components/QuickActions';
+import { UpcomingBills } from '../components/UpcomingBills';
+import { PendingTasks } from '../components/PendingTasks';
+import { RecentExpenses } from '../components/RecentExpenses';
 import { useDashboard } from '../hooks/useDashboard';
+
+function getGreeting(): string {
+  const hour = new Date().getHours();
+  if (hour < 12) return 'Good Morning';
+  if (hour < 17) return 'Good Afternoon';
+  return 'Good Evening';
+}
 
 export function DashboardScreen() {
   const scheme = useThemeStore((s) => s.scheme);
@@ -14,86 +28,86 @@ export function DashboardScreen() {
   if (isLoading) return <Loader />;
 
   return (
-    <ScrollView
-      style={{ flex: 1, backgroundColor: theme.background }}
-      contentContainerStyle={{ padding: spacing.xl, gap: spacing.lg }}
-      refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={refetch} />}
-    >
-      <Text style={[typography.heading1, { color: theme.text }]}>
-        Welcome, {user?.name?.split(' ')[0]}
-      </Text>
-
-      <View style={{ flexDirection: 'row', gap: spacing.md }}>
-        <DashboardCard
-          title="Monthly Spending"
-          value={`$${data?.monthlySpending ?? 0}`}
-          icon="💰"
-        />
-        <DashboardCard
-          title="Pending Tasks"
-          value={data?.pendingTaskCount ?? 0}
-          icon="✅"
-        />
-      </View>
-
-      {data?.upcomingBills && data.upcomingBills.length > 0 && (
-        <Card>
-          <Text style={[typography.heading3, { color: theme.text, marginBottom: spacing.md }]}>
-            Upcoming Bills
-          </Text>
-          <View style={{ gap: spacing.sm }}>
-            {data.upcomingBills.map((bill) => (
-              <View key={bill.id} style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                <Text style={[typography.body, { color: theme.text }]}>{bill.billType}</Text>
-                <Text style={[typography.bodyBold, { color: theme.warning }]}>
-                  ${Number(bill.amount).toFixed(2)}
+    <SafeAreaView style={{ flex: 1, backgroundColor: theme.background }} edges={['top']}>
+      <ScrollView
+        contentContainerStyle={{ paddingBottom: spacing.xxxxl }}
+        showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl refreshing={isRefetching} onRefresh={refetch} />
+        }
+      >
+        <View style={{ paddingHorizontal: spacing.xl, paddingTop: spacing.md, gap: spacing.xxl }}>
+          <View style={{
+            flexDirection: 'row', justifyContent: 'space-between',
+            alignItems: 'flex-start',
+          }}>
+            <View style={{ flex: 1 }}>
+              <Text style={[typography.bodyBold, { color: theme.primary }]}>
+                {getGreeting()}
+              </Text>
+              <Text style={[typography.display, { color: theme.text, marginTop: 2 }]} numberOfLines={1}>
+                {user?.name?.split(' ')[0]}
+              </Text>
+            </View>
+            <View style={{ flexDirection: 'row', gap: spacing.sm, alignItems: 'center' }}>
+              <TouchableOpacity style={{
+                width: 44, height: 44, borderRadius: 22,
+                backgroundColor: theme.secondary,
+                alignItems: 'center', justifyContent: 'center',
+              }}>
+                <Text style={{ fontSize: 20 }}>🔔</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={{
+                width: 44, height: 44, borderRadius: 22,
+                backgroundColor: theme.primary,
+                alignItems: 'center', justifyContent: 'center',
+              }}>
+                <Text style={{ color: '#FFFFFF', fontSize: 18, fontWeight: '700' }}>
+                  {user?.name?.charAt(0)?.toUpperCase() ?? 'H'}
                 </Text>
-              </View>
-            ))}
+              </TouchableOpacity>
+            </View>
           </View>
-        </Card>
-      )}
 
-      {data?.recentExpenses && data.recentExpenses.length > 0 && (
-        <Card>
-          <Text style={[typography.heading3, { color: theme.text, marginBottom: spacing.md }]}>
-            Recent Expenses
-          </Text>
-          <View style={{ gap: spacing.sm }}>
-            {data.recentExpenses.map((expense) => (
-              <View key={expense.id} style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+          {data && (
+            <>
+              <BudgetCard
+                month={data.month}
+                year={data.year}
+                budgetUsed={data.budgetUsed}
+                totalBudget={data.totalBudget}
+                budgetRemaining={data.budgetRemaining}
+                budgetProgress={data.budgetProgress}
+              />
+
+              <StatCards
+                income={data.income}
+                spent={data.spent}
+                saved={data.saved}
+              />
+
+              {data.spendingByCategory && data.spendingByCategory.length > 0 && (
                 <View>
-                  <Text style={[typography.body, { color: theme.text }]}>{expense.description}</Text>
-                  <Text style={[typography.caption, { color: theme.textSecondary }]}>
-                    {expense.category.name}
+                  <Text style={[typography.heading3, { color: theme.text, marginBottom: spacing.md }]}>
+                    Spending by Category
                   </Text>
+                  <PieChart data={data.spendingByCategory} />
                 </View>
-                <Text style={[typography.bodyBold, { color: theme.text }]}>
-                  ${Number(expense.amount).toFixed(2)}
-                </Text>
-              </View>
-            ))}
-          </View>
-        </Card>
-      )}
+              )}
 
-      {data?.groceryProgress && data.groceryProgress.length > 0 && (
-        <Card>
-          <Text style={[typography.heading3, { color: theme.text, marginBottom: spacing.md }]}>
-            Grocery Progress
-          </Text>
-          <View style={{ gap: spacing.sm }}>
-            {data.groceryProgress.map((list) => (
-              <View key={list.id} style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                <Text style={[typography.body, { color: theme.text }]}>{list.name}</Text>
-                <Text style={[typography.caption, { color: theme.textSecondary }]}>
-                  {list.completed}/{list.total}
-                </Text>
-              </View>
-            ))}
-          </View>
-        </Card>
-      )}
-    </ScrollView>
+              <QuickActions />
+
+              <UpcomingBills bills={data.upcomingBills} />
+
+              {data.pendingTasks && data.pendingTasks.length > 0 && (
+                <PendingTasks tasks={data.pendingTasks} />
+              )}
+
+              <RecentExpenses expenses={data.recentExpenses} />
+            </>
+          )}
+        </View>
+      </ScrollView>
+    </SafeAreaView>
   );
 }

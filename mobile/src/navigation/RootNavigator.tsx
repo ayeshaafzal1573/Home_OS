@@ -1,12 +1,17 @@
+import { useState } from 'react';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useAuthStore, useThemeStore } from '../store';
 import { colors } from '../theme';
 import { Loader } from '../components';
+import { SplashScreen } from '../features/auth/screens/SplashScreen';
+import { OnboardingScreen } from '../features/onboarding/screens/OnboardingScreen';
 import { AuthNavigator } from './AuthNavigator';
 import { MainNavigator } from './MainNavigator';
 import { ProfileScreen } from '../features/profile/screens/ProfileScreen';
 import { SettingsScreen } from '../features/settings/screens/SettingsScreen';
+import { getItem, setItem } from '../store/storage';
+import { STORAGE_KEYS } from '../constants';
 import type { RootStackParamList } from '../types';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -14,8 +19,23 @@ const Stack = createNativeStackNavigator<RootStackParamList>();
 export function RootNavigator() {
   const { isAuthenticated, isLoading } = useAuthStore();
   const scheme = useThemeStore((s) => s.scheme);
+  const [showSplash, setShowSplash] = useState(true);
+  const [showOnboarding, setShowOnboarding] = useState(
+    () => !getItem(STORAGE_KEYS.ONBOARDING_COMPLETED),
+  );
 
   if (isLoading) return <Loader />;
+  if (showSplash) return <SplashScreen onFinish={() => setShowSplash(false)} />;
+  if (showOnboarding) {
+    return (
+      <OnboardingScreen
+        onComplete={() => {
+          setItem(STORAGE_KEYS.ONBOARDING_COMPLETED, 'true');
+          setShowOnboarding(false);
+        }}
+      />
+    );
+  }
 
   return (
     <NavigationContainer
@@ -37,7 +57,13 @@ export function RootNavigator() {
         },
       }}
     >
-      <Stack.Navigator screenOptions={{ headerShown: false }}>
+      <Stack.Navigator
+        screenOptions={{
+          headerShown: false,
+          contentStyle: { backgroundColor: colors[scheme].background },
+          animation: 'slide_from_right',
+        }}
+      >
         {isAuthenticated ? (
           <>
             <Stack.Screen name="Main" component={MainNavigator} />

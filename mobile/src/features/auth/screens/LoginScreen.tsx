@@ -1,7 +1,7 @@
 import { View, Text, TouchableOpacity, KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { Button, Input } from '../../../components';
+import { Button, Input, Logo } from '../../../components';
 import { useThemeStore } from '../../../store';
 import { colors, typography, spacing } from '../../../theme';
 import { useAuth } from '../../../hooks/useAuth';
@@ -13,7 +13,7 @@ export function LoginScreen() {
   const scheme = useThemeStore((s) => s.scheme);
   const theme = colors[scheme];
   const { login, isLoggingIn, loginError } = useAuth();
-  const { control, handleSubmit, formState: { errors } } = useLoginForm();
+  const { setValue, handleSubmit, formState: { errors } } = useLoginForm();
 
   const onSubmit = async (data: { email: string; password: string }) => {
     try {
@@ -27,12 +27,13 @@ export function LoginScreen() {
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
     >
       <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', padding: spacing.xxl }}>
-        <Text style={[typography.display, { color: theme.text, marginBottom: spacing.xs }]}>
-          HomeOS
-        </Text>
-        <Text style={[typography.body, { color: theme.textSecondary, marginBottom: spacing.xxxxl }]}>
-          Sign in to your household
-        </Text>
+        <View style={{ alignItems: 'center', marginBottom: spacing.xxxxl }}>
+          <Logo size={72} style={{ marginBottom: spacing.lg }} />
+          <Text style={[typography.display, { color: theme.text }]}>HomeOS</Text>
+          <Text style={[typography.body, { color: theme.textSecondary, marginTop: spacing.xs }]}>
+            Sign in to your household
+          </Text>
+        </View>
 
         <View style={{ gap: spacing.lg }}>
           <Input
@@ -40,14 +41,14 @@ export function LoginScreen() {
             placeholder="Enter your email"
             keyboardType="email-address"
             autoCapitalize="none"
-            onChangeText={(v) => control._updateFieldAndValidate('email', v)}
+            onChangeText={(v) => setValue('email', v, { shouldValidate: true })}
             error={errors.email?.message}
           />
           <Input
             label="Password"
             placeholder="Enter your password"
             secureTextEntry
-            onChangeText={(v) => control._updateFieldAndValidate('password', v)}
+            onChangeText={(v) => setValue('password', v, { shouldValidate: true })}
             error={errors.password?.message}
           />
 
@@ -64,7 +65,7 @@ export function LoginScreen() {
           />
 
           <TouchableOpacity onPress={() => navigation.navigate('ForgotPassword')}>
-            <Text style={[typography.caption, { color: theme.primary, textAlign: 'center' }]}>
+            <Text style={[typography.captionBold, { color: theme.primary, textAlign: 'center' }]}>
               Forgot password?
             </Text>
           </TouchableOpacity>

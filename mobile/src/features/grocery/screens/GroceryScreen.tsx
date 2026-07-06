@@ -1,8 +1,8 @@
-import { View, Text, FlatList, RefreshControl, TouchableOpacity, TextInput } from 'react-native';
+import { View, Text, FlatList, RefreshControl, TouchableOpacity } from 'react-native';
 import { useState } from 'react';
 import { useThemeStore } from '../../../store';
-import { colors, typography, spacing } from '../../../theme';
-import { Card, Button, BottomSheet, EmptyState, Loader, useToast } from '../../../components';
+import { colors, typography, spacing, borderRadius } from '../../../theme';
+import { Card, Button, Input, BottomSheet, EmptyState, Loader, useToast } from '../../../components';
 import { useGroceryLists, useCreateGroceryList, useDeleteGroceryList, useAddGroceryItem, useToggleGroceryItem, useDeleteGroceryItem } from '../hooks/useGrocery';
 
 export function GroceryScreen() {
@@ -51,35 +51,57 @@ export function GroceryScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.background }}>
-      <View style={{ padding: spacing.xl, paddingBottom: spacing.md }}>
+      <View style={{ padding: spacing.xl, paddingBottom: spacing.sm }}>
         <Text style={[typography.heading1, { color: theme.text }]}>Grocery</Text>
+        <Text style={[typography.body, { color: theme.textSecondary, marginTop: spacing.xs }]}>
+          Shopping lists for your household
+        </Text>
       </View>
 
       <FlatList
         data={lists ?? []}
         keyExtractor={(item) => item.id}
-        contentContainerStyle={{ padding: spacing.xl, paddingTop: 0, gap: spacing.md }}
+        contentContainerStyle={{ padding: spacing.xl, paddingTop: 0, gap: spacing.md, paddingBottom: spacing.xxxxl }}
         refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={refetch} />}
         ListEmptyComponent={<EmptyState icon="🛒" title="No lists yet" subtitle="Create your first grocery list" />}
         renderItem={({ item }) => {
           const completed = item.items.filter((i) => i.completed).length;
+          const progress = item.items.length > 0 ? Math.round((completed / item.items.length) * 100) : 0;
           return (
             <Card>
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: spacing.md }}>
-                <View>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: spacing.md }}>
+                <View style={{ flex: 1 }}>
                   <Text style={[typography.bodyBold, { color: theme.text }]}>{item.name}</Text>
-                  <Text style={[typography.caption, { color: theme.textSecondary }]}>
+                  <Text style={[typography.caption, { color: theme.textSecondary, marginTop: 2 }]}>
                     {completed}/{item.items.length} items
                   </Text>
+                  {item.items.length > 0 && (
+                    <View style={{
+                      height: 4, borderRadius: 2,
+                      backgroundColor: theme.surface,
+                      marginTop: spacing.sm,
+                      overflow: 'hidden',
+                    }}>
+                      <View style={{
+                        height: '100%', width: `${progress}%`,
+                        backgroundColor: theme.primary,
+                        borderRadius: 2,
+                      }} />
+                    </View>
+                  )}
                 </View>
                 <View style={{ flexDirection: 'row', gap: spacing.sm }}>
                   <TouchableOpacity
                     onPress={() => { setSelectedListId(item.id); setShowItemSheet(true); }}
+                    style={{
+                      paddingHorizontal: spacing.md, paddingVertical: spacing.xs,
+                      backgroundColor: theme.secondary, borderRadius: borderRadius.sm,
+                    }}
                   >
-                    <Text style={[typography.caption, { color: theme.primary }]}>Add Item</Text>
+                    <Text style={[typography.caption, { color: theme.primary, fontWeight: '600' }]}>+ Add</Text>
                   </TouchableOpacity>
                   <TouchableOpacity onPress={() => deleteListMutation.mutate(item.id)}>
-                    <Text style={[typography.caption, { color: theme.error }]}>Delete</Text>
+                    <Text style={[typography.small, { color: theme.error, marginTop: spacing.xs }]}>Delete</Text>
                   </TouchableOpacity>
                 </View>
               </View>
@@ -89,7 +111,9 @@ export function GroceryScreen() {
                   flexDirection: 'row',
                   alignItems: 'center',
                   gap: spacing.md,
-                  paddingVertical: spacing.xs,
+                  paddingVertical: spacing.sm,
+                  borderTopWidth: 1,
+                  borderTopColor: theme.border,
                 }}>
                   <TouchableOpacity
                     onPress={() => toggleItemMutation.mutate({
@@ -128,7 +152,7 @@ export function GroceryScreen() {
         }}
       />
 
-      <View style={{ padding: spacing.xl, paddingTop: 0 }}>
+      <View style={{ padding: spacing.xl, paddingTop: 0, paddingBottom: spacing.xxl }}>
         <Button title="New List" onPress={() => setShowListSheet(true)} />
       </View>
 
@@ -146,37 +170,17 @@ export function GroceryScreen() {
 
       <BottomSheet visible={showItemSheet} onClose={() => setShowItemSheet(false)} title="Add Item">
         <View style={{ gap: spacing.lg }}>
-          <TextInput
-            placeholder="Item name"
-            placeholderTextColor={theme.textSecondary}
+          <Input
+            label="Item Name"
+            placeholder="e.g. Milk, Eggs"
             value={itemTitle}
             onChangeText={setItemTitle}
-            style={{
-              height: 48,
-              paddingHorizontal: spacing.lg,
-              backgroundColor: theme.input,
-              borderRadius: 10,
-              borderWidth: 1,
-              borderColor: theme.border,
-              color: theme.text,
-              fontSize: 16,
-            }}
           />
-          <TextInput
-            placeholder="Quantity (e.g. 2, 500g)"
-            placeholderTextColor={theme.textSecondary}
+          <Input
+            label="Quantity"
+            placeholder="e.g. 2, 500g"
             value={itemQty}
             onChangeText={setItemQty}
-            style={{
-              height: 48,
-              paddingHorizontal: spacing.lg,
-              backgroundColor: theme.input,
-              borderRadius: 10,
-              borderWidth: 1,
-              borderColor: theme.border,
-              color: theme.text,
-              fontSize: 16,
-            }}
           />
           <Button title="Add" onPress={handleAddItem} loading={addItemMutation.isPending} />
         </View>

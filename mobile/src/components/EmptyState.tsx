@@ -13,9 +13,15 @@ export function EmptyState({ icon = '📭', title, subtitle }: EmptyStateProps) 
   const theme = colors[scheme];
 
   return (
-    <View style={{ alignItems: 'center', justifyContent: 'center', padding: spacing.xxxxl, gap: spacing.sm }}>
-      <Text style={{ fontSize: 48 }}>{icon}</Text>
-      <Text style={[typography.heading3, { color: theme.text }]}>{title}</Text>
+    <View style={{ alignItems: 'center', justifyContent: 'center', padding: spacing.xxxxl, gap: spacing.md }}>
+      <View style={{
+        width: 64, height: 64, borderRadius: 32,
+        backgroundColor: theme.surface,
+        alignItems: 'center', justifyContent: 'center',
+      }}>
+        <Text style={{ fontSize: 28 }}>{icon}</Text>
+      </View>
+      <Text style={[typography.heading2, { color: theme.text, textAlign: 'center' }]}>{title}</Text>
       {subtitle && (
         <Text style={[typography.body, { color: theme.textSecondary, textAlign: 'center' }]}>{subtitle}</Text>
       )}

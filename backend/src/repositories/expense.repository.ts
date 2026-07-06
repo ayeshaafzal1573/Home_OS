@@ -55,4 +55,16 @@ export const expenseRepository = {
       orderBy: { createdAt: 'desc' },
       take: limit,
     }),
+
+  monthlyByCategory: (householdId: string, year: number, month: number) =>
+    prisma.expense.findMany({
+      where: {
+        householdId,
+        expenseDate: {
+          gte: new Date(year, month - 1, 1),
+          lt: new Date(year, month, 1),
+        },
+      },
+      include: { category: true },
+    }),
 };

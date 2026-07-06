@@ -17,9 +17,8 @@ export function SkeletonLoader({ width = '100%', height = 20, style }: SkeletonL
       style={[{
         width: width as any,
         height,
-        backgroundColor: theme.border,
+        backgroundColor: theme.surface,
         borderRadius: borderRadius.sm,
-        opacity: 0.5,
       }, style]}
     />
   );

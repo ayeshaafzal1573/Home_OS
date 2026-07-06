@@ -1,8 +1,8 @@
 import { View, Text, FlatList, RefreshControl, TouchableOpacity } from 'react-native';
 import { useState } from 'react';
 import { useThemeStore } from '../../../store';
-import { colors, typography, spacing } from '../../../theme';
-import { Card, Button, Input, BottomSheet, EmptyState, Loader, useToast } from '../../../components';
+import { colors, typography, spacing, borderRadius } from '../../../theme';
+import { Card, Button, Input, BottomSheet, EmptyState, Loader, useToast, DatePickerInput } from '../../../components';
 import { useBills, useCreateBill, useMarkBillPaid, useDeleteBill } from '../hooks/useBills';
 import { BILL_TYPES } from '../../../constants';
 
@@ -48,14 +48,17 @@ export function BillsScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.background }}>
-      <View style={{ padding: spacing.xl, paddingBottom: spacing.md }}>
+      <View style={{ padding: spacing.xl, paddingBottom: spacing.sm }}>
         <Text style={[typography.heading1, { color: theme.text }]}>Bills</Text>
+        <Text style={[typography.body, { color: theme.textSecondary, marginTop: spacing.xs }]}>
+          Manage your recurring payments
+        </Text>
       </View>
 
       <FlatList
         data={data?.bills ?? []}
         keyExtractor={(item) => item.id}
-        contentContainerStyle={{ padding: spacing.xl, paddingTop: 0, gap: spacing.md }}
+        contentContainerStyle={{ padding: spacing.xl, paddingTop: 0, gap: spacing.md, paddingBottom: spacing.xxxxl }}
         refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={refetch} />}
         ListEmptyComponent={<EmptyState icon="📄" title="No bills" subtitle="Add your first bill" />}
         renderItem={({ item }) => (
@@ -63,14 +66,14 @@ export function BillsScreen() {
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
               <View style={{ flex: 1 }}>
                 <Text style={[typography.bodyBold, { color: theme.text }]}>{item.billType}</Text>
-                <Text style={[typography.caption, { color: theme.textSecondary }]}>
+                <Text style={[typography.caption, { color: theme.textSecondary, marginTop: 2 }]}>
                   Due: {new Date(item.dueDate).toLocaleDateString()}
                 </Text>
                 <View style={{
                   alignSelf: 'flex-start',
                   paddingHorizontal: spacing.sm,
-                  paddingVertical: 2,
-                  borderRadius: 8,
+                  paddingVertical: 3,
+                  borderRadius: borderRadius.sm,
                   backgroundColor: statusColor(item.status) + '20',
                   marginTop: spacing.xs,
                 }}>
@@ -79,17 +82,24 @@ export function BillsScreen() {
                   </Text>
                 </View>
               </View>
-              <View style={{ alignItems: 'flex-end', gap: spacing.xs }}>
-                <Text style={[typography.heading3, { color: theme.text }]}>
+              <View style={{ alignItems: 'flex-end', gap: spacing.sm }}>
+                <Text style={[typography.bodyBold, { color: theme.text }]}>
                   ${Number(item.amount).toFixed(2)}
                 </Text>
                 {item.status !== 'PAID' && (
-                  <TouchableOpacity onPress={() => markPaidMutation.mutate(item.id)}>
-                    <Text style={[typography.caption, { color: theme.success }]}>Mark Paid</Text>
+                  <TouchableOpacity
+                    onPress={() => markPaidMutation.mutate(item.id)}
+                    style={{
+                      paddingHorizontal: spacing.md, paddingVertical: spacing.xs,
+                      borderRadius: borderRadius.sm,
+                      backgroundColor: theme.success + '20',
+                    }}
+                  >
+                    <Text style={[typography.caption, { color: theme.success, fontWeight: '600' }]}>Mark Paid</Text>
                   </TouchableOpacity>
                 )}
                 <TouchableOpacity onPress={() => deleteMutation.mutate(item.id)}>
-                  <Text style={[typography.caption, { color: theme.error }]}>Delete</Text>
+                  <Text style={[typography.small, { color: theme.error }]}>Delete</Text>
                 </TouchableOpacity>
               </View>
             </View>
@@ -97,23 +107,23 @@ export function BillsScreen() {
         )}
       />
 
-      <View style={{ padding: spacing.xl, paddingTop: 0 }}>
+      <View style={{ padding: spacing.xl, paddingTop: 0, paddingBottom: spacing.xxl }}>
         <Button title="Add Bill" onPress={() => setShowSheet(true)} />
       </View>
 
       <BottomSheet visible={showSheet} onClose={() => setShowSheet(false)} title="Add Bill">
         <View style={{ gap: spacing.lg }}>
-          <Text style={[typography.captionBold, { color: theme.textSecondary }]}>Bill Type</Text>
+          <Text style={[typography.label, { color: theme.textSecondary }]}>Bill Type</Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
             {BILL_TYPES.map((type) => (
               <TouchableOpacity
                 key={type}
                 onPress={() => setForm({ ...form, billType: type })}
                 style={{
-                  paddingHorizontal: spacing.md,
+                  paddingHorizontal: spacing.lg,
                   paddingVertical: spacing.sm,
                   backgroundColor: form.billType === type ? theme.primary : theme.input,
-                  borderRadius: 20,
+                  borderRadius: borderRadius.full,
                 }}
               >
                 <Text style={[typography.caption, { color: form.billType === type ? '#fff' : theme.text }]}>
@@ -130,11 +140,10 @@ export function BillsScreen() {
             value={form.amount}
             onChangeText={(v) => setForm({ ...form, amount: v })}
           />
-          <Input
+          <DatePickerInput
             label="Due Date"
-            placeholder="YYYY-MM-DD"
             value={form.dueDate}
-            onChangeText={(v) => setForm({ ...form, dueDate: v })}
+            onChange={(v) => setForm({ ...form, dueDate: v })}
           />
           <Button title="Save" onPress={handleCreate} loading={createMutation.isPending} />
         </View>

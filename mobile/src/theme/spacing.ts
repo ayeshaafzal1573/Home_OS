@@ -11,9 +11,9 @@ export const spacing = {
 } as const;
 
 export const borderRadius = {
-  sm: 6,
-  md: 10,
-  lg: 14,
-  xl: 20,
+  sm: 12,
+  md: 16,
+  lg: 24,
+  xl: 28,
   full: 9999,
 } as const;

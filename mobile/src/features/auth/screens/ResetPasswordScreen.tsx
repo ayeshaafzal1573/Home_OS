@@ -13,7 +13,7 @@ export function ResetPasswordScreen() {
   const scheme = useThemeStore((s) => s.scheme);
   const theme = colors[scheme];
   const toast = useToast();
-  const { control, handleSubmit, formState: { errors } } = useResetPasswordForm();
+  const { setValue, handleSubmit, formState: { errors } } = useResetPasswordForm();
 
   const onSubmit = async (data: { password: string }) => {
     try {
@@ -31,23 +31,26 @@ export function ResetPasswordScreen() {
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
     >
       <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', padding: spacing.xxl }}>
-        <Text style={[typography.display, { color: theme.text, marginBottom: spacing.xxxxl }]}>
-          New Password
-        </Text>
+        <View style={{ alignItems: 'center', marginBottom: spacing.xxxxl }}>
+          <Text style={[typography.display, { color: theme.text }]}>New Password</Text>
+          <Text style={[typography.body, { color: theme.textSecondary, marginTop: spacing.xs }]}>
+            Choose a new password
+          </Text>
+        </View>
 
         <View style={{ gap: spacing.lg }}>
           <Input
             label="New Password"
             placeholder="At least 8 characters"
             secureTextEntry
-            onChangeText={(v) => control._updateFieldAndValidate('password', v)}
+            onChangeText={(v) => setValue('password', v, { shouldValidate: true })}
             error={errors.password?.message}
           />
           <Input
             label="Confirm Password"
             placeholder="Repeat your password"
             secureTextEntry
-            onChangeText={(v) => control._updateFieldAndValidate('confirmPassword', v)}
+            onChangeText={(v) => setValue('confirmPassword', v, { shouldValidate: true })}
             error={errors.confirmPassword?.message}
           />
           <Button title="Reset Password" onPress={handleSubmit(onSubmit)} />

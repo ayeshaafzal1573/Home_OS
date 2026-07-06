@@ -1,4 +1,5 @@
-import { View, ViewStyle, ReactNode } from 'react-native';
+import { View, ViewStyle } from 'react-native';
+import type { ReactNode } from 'react';
 import { useThemeStore } from '../store';
 import { colors, borderRadius, spacing } from '../theme';
 
@@ -14,7 +15,7 @@ export function Card({ children, style }: CardProps) {
   return (
     <View style={[{
       backgroundColor: theme.card,
-      borderRadius: borderRadius.lg,
+      borderRadius: borderRadius.md,
       padding: spacing.lg,
       borderWidth: 1,
       borderColor: theme.border,

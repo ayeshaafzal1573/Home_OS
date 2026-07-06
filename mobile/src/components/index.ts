@@ -6,3 +6,5 @@ export { Loader } from './Loader';
 export { SkeletonLoader } from './SkeletonLoader';
 export { BottomSheet } from './BottomSheet';
 export { ToastProvider, useToast } from './Toast';
+export { Logo } from './Logo';
+export { DatePickerInput } from './DatePickerInput';

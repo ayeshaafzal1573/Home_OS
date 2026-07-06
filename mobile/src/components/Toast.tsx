@@ -1,4 +1,4 @@
-import { useEffect, createContext, useContext, useState, useCallback, ReactNode } from 'react';
+import { createContext, useContext, useState, useCallback, ReactNode } from 'react';
 import { View, Text, Animated } from 'react-native';
 import { useThemeStore } from '../store';
 import { colors, borderRadius, typography, spacing } from '../theme';
@@ -49,13 +49,20 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           bottom: 100,
           left: spacing.xl,
           right: spacing.xl,
-          backgroundColor: typeColors[toast.type ?? 'info'],
+          backgroundColor: theme.card,
           borderRadius: borderRadius.md,
           padding: spacing.lg,
           opacity,
           zIndex: 9999,
+          borderWidth: 1,
+          borderColor: typeColors[toast.type ?? 'info'],
+          shadowColor: '#000',
+          shadowOffset: { width: 0, height: 4 },
+          shadowOpacity: 0.1,
+          shadowRadius: 12,
+          elevation: 8,
         }}>
-          <Text style={[typography.bodyBold, { color: '#ffffff' }]}>{toast.message}</Text>
+          <Text style={[typography.bodyBold, { color: typeColors[toast.type ?? 'info'] }]}>{toast.message}</Text>
         </Animated.View>
       )}
     </ToastContext.Provider>

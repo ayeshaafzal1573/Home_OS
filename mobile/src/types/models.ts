@@ -116,6 +116,13 @@ export interface Document {
   createdAt: string;
 }
 
+export interface SpendingByCategory {
+  category: string;
+  amount: number;
+  percentage: number;
+  color: string;
+}
+
 export interface DashboardSummary {
   monthlySpending: number;
   upcomingBills: Bill[];
@@ -127,4 +134,15 @@ export interface DashboardSummary {
     total: number;
     completed: number;
   }[];
+  month: string;
+  year: number;
+  totalBudget: number;
+  budgetUsed: number;
+  budgetRemaining: number;
+  budgetProgress: number;
+  income: number;
+  spent: number;
+  saved: number;
+  spendingByCategory: SpendingByCategory[];
+  pendingTasks: Task[];
 }

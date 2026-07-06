@@ -1,4 +1,4 @@
-import { TouchableOpacity, Text, ActivityIndicator, ViewStyle, TextStyle } from 'react-native';
+import { TouchableOpacity, Text, ActivityIndicator, ViewStyle } from 'react-native';
 import { useThemeStore } from '../store';
 import { colors, borderRadius, typography, spacing } from '../theme';
 
@@ -18,26 +18,26 @@ export function Button({ title, onPress, variant = 'primary', size = 'md', loadi
 
   const bg: Record<string, string> = {
     primary: theme.primary,
-    secondary: theme.surface,
+    secondary: theme.secondary,
     outline: 'transparent',
     ghost: 'transparent',
   };
 
   const txt: Record<string, string> = {
     primary: '#ffffff',
-    secondary: theme.text,
+    secondary: theme.primary,
     outline: theme.primary,
     ghost: theme.primary,
   };
 
-  const height: Record<string, number> = { sm: 36, md: 44, lg: 52 };
-  const pad: Record<string, number> = { sm: spacing.md, md: spacing.lg, lg: spacing.xl };
+  const height: Record<string, number> = { sm: 36, md: 48, lg: 56 };
+  const pad: Record<string, number> = { sm: spacing.lg, md: spacing.xl, lg: spacing.xxl };
 
   return (
     <TouchableOpacity
       onPress={onPress}
       disabled={disabled || loading}
-      activeOpacity={0.7}
+      activeOpacity={0.8}
       style={[{
         height: height[size],
         paddingHorizontal: pad[size],
@@ -49,13 +49,18 @@ export function Button({ title, onPress, variant = 'primary', size = 'md', loadi
         alignItems: 'center',
         justifyContent: 'center',
         gap: spacing.sm,
-        opacity: disabled ? 0.5 : 1,
+        opacity: disabled ? 0.4 : 1,
+        shadowColor: variant === 'primary' ? theme.primary : 'transparent',
+        shadowOffset: { width: 0, height: 6 },
+        shadowOpacity: 0.35,
+        shadowRadius: 24,
+        elevation: variant === 'primary' ? 8 : 0,
       }, style]}
     >
       {loading ? (
         <ActivityIndicator color={txt[variant]} size="small" />
       ) : (
-        <Text style={[typography.bodyBold, { color: txt[variant] }]}>{title}</Text>
+        <Text style={[typography.button, { color: txt[variant] }]}>{title}</Text>
       )}
     </TouchableOpacity>
   );
