@@ -1,8 +1,8 @@
-import { View, Text, TouchableOpacity, KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
+import { View, Text, TouchableOpacity, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { Button, Input } from '../../../components';
+import { Button, Input, DismissKeyboardView } from '../../../components';
 import { useThemeStore } from '../../../store';
 import { colors, typography, spacing } from '../../../theme';
 import { useAuth } from '../../../hooks/useAuth';
@@ -24,10 +24,7 @@ export function RegisterScreen() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: theme.background }} edges={['top']}>
-      <KeyboardAvoidingView
-        style={{ flex: 1 }}
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      >
+      <DismissKeyboardView>
         <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', padding: spacing.xxl }}>
           <View style={{ alignItems: 'center', marginBottom: spacing.xxxxl }}>
             <Text style={[typography.display, { color: theme.text }]}>Create Account</Text>
@@ -88,7 +85,7 @@ export function RegisterScreen() {
             </View>
           </View>
         </ScrollView>
-      </KeyboardAvoidingView>
+      </DismissKeyboardView>
     </SafeAreaView>
   );
 }

@@ -51,4 +51,10 @@ export const authController = {
     await authService.changePassword(req.user!.userId, currentPassword, newPassword);
     sendSuccess(res, null, 'Password changed successfully');
   }),
+
+  updateProfile: asyncHandler(async (req: AuthRequest, res: Response) => {
+    const { name, email } = req.body;
+    const user = await authService.updateProfile(req.user!.userId, { name, email });
+    sendSuccess(res, user, 'Profile updated');
+  }),
 };

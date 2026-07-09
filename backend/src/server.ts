@@ -15,6 +15,7 @@ import billRoutes from './routes/bill.routes';
 import groceryRoutes from './routes/grocery.routes';
 import taskRoutes from './routes/task.routes';
 import dashboardRoutes from './routes/dashboard.routes';
+import notificationRoutes from './routes/notification.routes';
 
 const app = express();
 
@@ -45,6 +46,7 @@ app.use('/bills', billRoutes);
 app.use('/groceries', groceryRoutes);
 app.use('/tasks', taskRoutes);
 app.use('/dashboard', dashboardRoutes);
+app.use('/notifications', notificationRoutes);
 
 // Fallback 404 handler for unmatched routes
 app.use((req, res) => {

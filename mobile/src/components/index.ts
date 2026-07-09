@@ -8,3 +8,5 @@ export { BottomSheet } from './BottomSheet';
 export { ToastProvider, useToast } from './Toast';
 export { Logo } from './Logo';
 export { DatePickerInput } from './DatePickerInput';
+export { DismissKeyboardView } from './DismissKeyboardView';
+export { DismissKeyboard } from './DismissKeyboard';

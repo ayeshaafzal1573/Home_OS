@@ -1,9 +1,10 @@
-import { View, Text, TouchableOpacity, KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
+import { View, Text, TouchableOpacity, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
+import { Button, Input, useToast, DismissKeyboardView, Logo } from '../../../components';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { Button, Input, Logo } from '../../../components';
-import { useThemeStore } from '../../../store';
+import { useThemeStore, useAuthStore } from '../../../store';
+import { authApi } from '../../../services/auth';
 import { colors, typography, spacing } from '../../../theme';
 import { useAuth } from '../../../hooks/useAuth';
 import { useLoginForm } from '../hooks/useAuthForm';
@@ -24,10 +25,7 @@ export function LoginScreen() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: theme.background }} edges={['top']}>
-      <KeyboardAvoidingView
-        style={{ flex: 1 }}
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      >
+      <DismissKeyboardView>
         <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', padding: spacing.xxl }}>
           <View style={{ alignItems: 'center', marginBottom: spacing.xxxxl }}>
             <Logo size={72} style={{ marginBottom: spacing.lg }} />
@@ -82,7 +80,7 @@ export function LoginScreen() {
             </View>
           </View>
         </ScrollView>
-      </KeyboardAvoidingView>
+      </DismissKeyboardView>
     </SafeAreaView>
   );
 }

@@ -1,7 +1,7 @@
-import { View, Text, KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
+import { View, Text, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
-import { Button, Input, useToast } from '../../../components';
+import { Button, Input, useToast, DismissKeyboardView } from '../../../components';
 import { useThemeStore } from '../../../store';
 import { colors, typography, spacing } from '../../../theme';
 import { authApi } from '../../../services/auth';
@@ -40,7 +40,7 @@ export function ChangePasswordScreen() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: theme.background }} edges={['top']}>
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+      <DismissKeyboardView>
         <ScrollView contentContainerStyle={{ flexGrow: 1, padding: spacing.xl, gap: spacing.xxl }}>
           <View>
             <Text style={[typography.heading1, { color: theme.text }]}>Change Password</Text>
@@ -74,7 +74,7 @@ export function ChangePasswordScreen() {
             <Button title="Change Password" onPress={handleSubmit(onSubmit)} />
           </View>
         </ScrollView>
-      </KeyboardAvoidingView>
+      </DismissKeyboardView>
     </SafeAreaView>
   );
 }

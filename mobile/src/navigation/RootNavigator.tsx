@@ -13,6 +13,7 @@ import { SettingsScreen } from '../features/settings/screens/SettingsScreen';
 import { HouseholdScreen } from '../features/household/screens/HouseholdScreen';
 import { ChangePasswordScreen } from '../features/auth/screens/ChangePasswordScreen';
 import { LogoutScreen } from '../features/auth/screens/LogoutScreen';
+import { UpdateProfileScreen } from '../features/auth/screens/UpdateProfileScreen';
 import { getItem, setItem } from '../store/storage';
 import { STORAGE_KEYS } from '../constants';
 import type { RootStackParamList } from '../types';
@@ -75,6 +76,7 @@ export function RootNavigator() {
             <Stack.Screen name="Household" component={HouseholdScreen} />
             <Stack.Screen name="ChangePassword" component={ChangePasswordScreen} />
             <Stack.Screen name="Logout" component={LogoutScreen} />
+            <Stack.Screen name="UpdateProfile" component={UpdateProfileScreen} />
           </>
         ) : (
           <Stack.Screen name="Auth" component={AuthNavigator} />

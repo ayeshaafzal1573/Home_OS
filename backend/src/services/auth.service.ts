@@ -114,4 +114,22 @@ export const authService = {
 
     await refreshTokenRepository.deleteAllByUser(user.id);
   },
+
+  updateProfile: async (userId: string, data: { name?: string; email?: string }) => {
+    const user = await userRepository.findById(userId);
+    if (!user) throw new NotFoundError('User');
+
+    if (data.email && data.email !== user.email) {
+      const existing = await userRepository.findByEmail(data.email);
+      if (existing) throw new ConflictError('Email already in use');
+    }
+
+    const updated = await userRepository.update(userId, data);
+    const { password: _, ...userWithoutPassword } = updated;
+    return userWithoutPassword;
+  },
+
+  updatePushToken: async (userId: string, fcmToken: string) => {
+    await userRepository.updateFcmToken(userId, fcmToken);
+  },
 };

@@ -8,12 +8,14 @@ import { preloadStorage, getItem, clearTokens } from './src/store/storage';
 import { STORAGE_KEYS } from './src/constants';
 import { Loader } from './src/components';
 import api from './src/services/api';
+import { registerForPushNotifications } from './src/services/notifications';
 
 export default function App() {
   const scheme = useThemeStore((s) => s.scheme);
   const setScheme = useThemeStore((s) => s.setScheme);
   const setLoading = useAuthStore((s) => s.setLoading);
   const setUser = useAuthStore((s) => s.setUser);
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const systemScheme = useColorScheme();
   const [ready, setReady] = useState(false);
 
@@ -65,6 +67,12 @@ export default function App() {
       setScheme(systemScheme);
     }
   }, [systemScheme, ready]);
+
+  useEffect(() => {
+    if (isAuthenticated) {
+      registerForPushNotifications();
+    }
+  }, [isAuthenticated]);
 
   if (!ready) return <Loader />;
 

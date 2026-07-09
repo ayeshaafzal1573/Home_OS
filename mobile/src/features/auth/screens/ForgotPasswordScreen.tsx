@@ -1,7 +1,7 @@
-import { View, Text, KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
+import { View, Text, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
-import { Button, Input, useToast } from '../../../components';
+import { Button, Input, useToast, DismissKeyboardView } from '../../../components';
 import { useThemeStore } from '../../../store';
 import { colors, typography, spacing } from '../../../theme';
 import { useForgotPasswordForm } from '../hooks/useAuthForm';
@@ -26,10 +26,7 @@ export function ForgotPasswordScreen() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: theme.background }} edges={['top']}>
-      <KeyboardAvoidingView
-        style={{ flex: 1 }}
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      >
+      <DismissKeyboardView>
         <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', padding: spacing.xxl }}>
           <View style={{ alignItems: 'center', marginBottom: spacing.xxxxl }}>
             <Text style={[typography.display, { color: theme.text }]}>Reset Password</Text>
@@ -50,7 +47,7 @@ export function ForgotPasswordScreen() {
             <Button title="Send Reset Link" onPress={handleSubmit(onSubmit)} />
           </View>
         </ScrollView>
-      </KeyboardAvoidingView>
+      </DismissKeyboardView>
     </SafeAreaView>
   );
 }

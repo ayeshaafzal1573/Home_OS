@@ -37,4 +37,7 @@ export const authApi = {
 
   changePassword: (currentPassword: string, newPassword: string) =>
     api.post<ApiResponse<null>>('/auth/change-password', { currentPassword, newPassword }),
+
+  updateProfile: (data: { name: string; email: string }) =>
+    api.put<ApiResponse<User>>('/auth/profile', data).then((r) => r.data.data!),
 };

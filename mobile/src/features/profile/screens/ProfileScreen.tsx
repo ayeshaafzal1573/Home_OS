@@ -1,9 +1,11 @@
-import { View, Text, TouchableOpacity } from 'react-native';
+import { useState } from 'react';
+import { View, Text, TouchableOpacity, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { useThemeStore, useAuthStore } from '../../../store';
 import { colors, typography, spacing, borderRadius } from '../../../theme';
 import { Feather } from '@expo/vector-icons';
+import { BottomSheet } from '../../../components';
 import type { RootStackParamList } from '../../../types';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 
@@ -12,19 +14,38 @@ export function ProfileScreen() {
   const theme = colors[scheme];
   const user = useAuthStore((s) => s.user);
   const toggle = useThemeStore((s) => s.toggle);
+  const logout = useAuthStore((s) => s.logout);
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const [showSheet, setShowSheet] = useState(false);
 
-  const sections = [
-    { label: 'Settings', icon: '⚙️', onPress: () => navigation.navigate('Settings') },
-    { label: 'Household', icon: '🏠', onPress: () => navigation.navigate('Household') },
-    { label: 'Change Password', icon: '🔐', onPress: () => navigation.navigate('ChangePassword') },
-    { label: 'Sign Out', icon: '🚪', onPress: () => navigation.navigate('Logout') },
+  const menuItems = [
+    { label: 'Settings', icon: '⚙️', onPress: () => { setShowSheet(false); navigation.navigate('Settings'); } },
+    { label: 'Household', icon: '🏠', onPress: () => { setShowSheet(false); navigation.navigate('Household'); } },
   ];
+
+  const handleUpdateProfile = () => {
+    setShowSheet(false);
+    navigation.navigate('UpdateProfile');
+  };
+
+  const handleChangePassword = () => {
+    setShowSheet(false);
+    navigation.navigate('ChangePassword');
+  };
+
+  const handleLogout = () => {
+    setShowSheet(false);
+    navigation.navigate('Logout');
+  };
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: theme.background }} edges={['top']}>
-      <View style={{ padding: spacing.xl, gap: spacing.xxl }}>
-        <View style={{ alignItems: 'center', gap: spacing.lg, marginTop: spacing.xxxxl }}>
+      <ScrollView contentContainerStyle={{ padding: spacing.xl, gap: spacing.xxl }}>
+        <TouchableOpacity
+          onPress={() => setShowSheet(true)}
+          style={{ alignItems: 'center', gap: spacing.lg, marginTop: spacing.xxxxl }}
+          activeOpacity={0.7}
+        >
           <View style={{
             width: 88, height: 88, borderRadius: 44,
             backgroundColor: theme.primary, alignItems: 'center', justifyContent: 'center',
@@ -37,7 +58,7 @@ export function ProfileScreen() {
             <Text style={[typography.heading2, { color: theme.text }]}>{user?.name}</Text>
             <Text style={[typography.body, { color: theme.textSecondary }]}>{user?.email}</Text>
           </View>
-        </View>
+        </TouchableOpacity>
 
         <TouchableOpacity
           onPress={toggle}
@@ -75,28 +96,61 @@ export function ProfileScreen() {
           borderColor: theme.border,
           overflow: 'hidden',
         }}>
-          {sections.map((item, idx) => (
+          {menuItems.map((item, idx) => (
             <TouchableOpacity
               key={item.label}
               onPress={item.onPress}
               style={{
                 flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
                 padding: spacing.lg,
-                borderBottomWidth: idx < sections.length - 1 ? 1 : 0,
+                borderBottomWidth: idx < menuItems.length - 1 ? 1 : 0,
                 borderBottomColor: theme.border,
               }}
             >
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
                 <Text style={{ fontSize: 18 }}>{item.icon}</Text>
-                <Text style={[typography.body, {
-                  color: item.label === 'Sign Out' ? theme.error : theme.text,
-                }]}>{item.label}</Text>
+                <Text style={[typography.body, { color: theme.text }]}>{item.label}</Text>
               </View>
               <Text style={[typography.body, { color: theme.textSecondary }]}>→</Text>
             </TouchableOpacity>
           ))}
         </View>
-      </View>
+      </ScrollView>
+
+      <BottomSheet visible={showSheet} onClose={() => setShowSheet(false)} title="Profile Options">
+        <View style={{ gap: spacing.lg }}>
+          <TouchableOpacity
+            onPress={handleUpdateProfile}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.sm }}
+          >
+            <Text style={{ fontSize: 20 }}>✏️</Text>
+            <View>
+              <Text style={[typography.body, { color: theme.text }]}>Update Details</Text>
+              <Text style={[typography.caption, { color: theme.textSecondary }]}>Change name or email</Text>
+            </View>
+          </TouchableOpacity>
+          <TouchableOpacity
+            onPress={handleChangePassword}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.sm }}
+          >
+            <Text style={{ fontSize: 20 }}>🔐</Text>
+            <View>
+              <Text style={[typography.body, { color: theme.text }]}>Change Password</Text>
+              <Text style={[typography.caption, { color: theme.textSecondary }]}>Update your password</Text>
+            </View>
+          </TouchableOpacity>
+          <TouchableOpacity
+            onPress={handleLogout}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.sm }}
+          >
+            <Text style={{ fontSize: 20 }}>🚪</Text>
+            <View>
+              <Text style={[typography.body, { color: theme.error }]}>Sign Out</Text>
+              <Text style={[typography.caption, { color: theme.textSecondary }]}>Sign out of your account</Text>
+            </View>
+          </TouchableOpacity>
+        </View>
+      </BottomSheet>
     </SafeAreaView>
   );
 }
