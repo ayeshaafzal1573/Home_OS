@@ -6,7 +6,7 @@ export const colors = {
     success: '#10B981',
     warning: '#F59E0B',
     error: '#EF4444',
-    background: '#F7F6F4',
+    background: '#Ffffff',
     surface: '#F0EFED',
     card: '#FFFFFF',
     text: '#12131A',

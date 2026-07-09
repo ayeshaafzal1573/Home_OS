@@ -13,7 +13,6 @@ export type MainTabParamList = {
   Bills: undefined;
   Grocery: undefined;
   Tasks: undefined;
-  Household: undefined;
 };
 
 export type RootStackParamList = {
@@ -21,4 +20,7 @@ export type RootStackParamList = {
   Main: NavigatorScreenParams<MainTabParamList>;
   Profile: undefined;
   Settings: undefined;
+  Household: undefined;
+  ChangePassword: undefined;
+  Logout: undefined;
 };

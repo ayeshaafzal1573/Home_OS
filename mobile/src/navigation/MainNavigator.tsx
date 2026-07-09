@@ -1,18 +1,17 @@
 import { useRef, useEffect } from 'react';
-import { View, Text, Animated, Platform } from 'react-native';
+import { Animated, Platform, StyleSheet, Dimensions } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { BlurView } from 'expo-blur';
 import { Feather } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useThemeStore } from '../store';
-import { colors, typography, spacing } from '../theme';
+import { colors, typography } from '../theme';
 import type { MainTabParamList } from '../types';
 import { DashboardScreen } from '../features/dashboard/screens/DashboardScreen';
 import { ExpensesScreen } from '../features/expenses/screens/ExpensesScreen';
 import { BillsScreen } from '../features/bills/screens/BillsScreen';
 import { GroceryScreen } from '../features/grocery/screens/GroceryScreen';
 import { TasksScreen } from '../features/tasks/screens/TasksScreen';
-import { HouseholdScreen } from '../features/household/screens/HouseholdScreen';
 
 const Tab = createBottomTabNavigator<MainTabParamList>();
 
@@ -22,14 +21,16 @@ const tabIcons: Record<string, keyof typeof Feather.glyphMap> = {
   Bills: 'file-text',
   Grocery: 'shopping-cart',
   Tasks: 'check-square',
-  Household: 'home',
 };
+
+const { width: SCREEN_WIDTH } = Dimensions.get('window');
+const TAB_BAR_HEIGHT = 65;
+const TAB_WIDTH = (SCREEN_WIDTH - 32) / 5;
 
 export function MainNavigator() {
   const scheme = useThemeStore((s) => s.scheme);
   const theme = colors[scheme];
   const isDark = scheme === 'dark';
-  const insets = useSafeAreaInsets();
 
   return (
     <Tab.Navigator
@@ -43,40 +44,36 @@ export function MainNavigator() {
             isDark={isDark}
           />
         ),
-        tabBarShowLabel: true,
+        tabBarShowLabel: false,
         tabBarActiveTintColor: theme.primary,
         tabBarInactiveTintColor: theme.textSecondary,
-        tabBarLabelStyle: [typography.small, { fontWeight: '600', marginTop: 2 }],
-        tabBarItemStyle: { paddingTop: 6 },
         tabBarStyle: {
-          position: 'absolute',
+          position: 'relative',
           left: 16,
           right: 16,
-          bottom: Math.max(insets.bottom - 8, 8),
-
-          height: 70,
-
+          height: TAB_BAR_HEIGHT,
           borderRadius: 24,
-
-          borderTopWidth: 0,
-
+          borderTopWidth: 2,
           elevation: 0,
-
           backgroundColor: 'transparent',
+          shadowColor: '#6C63FF',
+          shadowOffset: { width: 0, height: 2 },
+          shadowOpacity: isDark ? 0.3 : 0.12,
+          shadowRadius: 24,
         },
         tabBarBackground: () => (
           <BlurView
-            intensity={Platform.OS === 'ios' ? 50 : 80}
+            intensity={Platform.OS === 'ios' ? 60 : 90}
             tint={isDark ? 'dark' : 'light'}
             style={{
               flex: 1,
               borderRadius: 28,
               overflow: 'hidden',
               borderWidth: 1,
-              borderColor: isDark ? 'rgba(255,255,255,0.1)' : 'rgba(255,255,255,0.4)',
+              borderColor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.5)',
               backgroundColor: isDark
-                ? 'rgba(20,18,40,0.55)'
-                : 'rgba(255,255,255,0.55)',
+                ? 'rgba(20,18,40,0.6)'
+                : 'rgba(255,255,255,0.6)',
             }}
           />
         ),
@@ -87,7 +84,6 @@ export function MainNavigator() {
       <Tab.Screen name="Bills" component={BillsScreen} />
       <Tab.Screen name="Grocery" component={GroceryScreen} />
       <Tab.Screen name="Tasks" component={TasksScreen} />
-      <Tab.Screen name="Household" component={HouseholdScreen} />
     </Tab.Navigator>
   );
 }
@@ -103,55 +99,59 @@ function TabIcon({
   theme: any;
   isDark: boolean;
 }) {
-  const scaleAnim = useRef(new Animated.Value(focused ? 1 : 0.9)).current;
+  const scaleAnim = useRef(new Animated.Value(focused ? 1 : 0.85)).current;
   const bgOpacityAnim = useRef(new Animated.Value(focused ? 1 : 0)).current;
+  const translateYAnim = useRef(new Animated.Value(focused ? -2 : 3)).current;
 
   useEffect(() => {
     Animated.parallel([
       Animated.spring(scaleAnim, {
-        toValue: focused ? 1 : 0.9,
+        toValue: focused ? 1 : 0.85,
         useNativeDriver: true,
-        speed: 20,
-        bounciness: 8,
+        damping: 12,
+        stiffness: 200,
+        mass: 0.7,
       }),
       Animated.timing(bgOpacityAnim, {
         toValue: focused ? 1 : 0,
-        duration: 220,
-        useNativeDriver: true, // ✅ opacity supports native driver
+        duration: 180,
+        useNativeDriver: true,
+      }),
+      Animated.spring(translateYAnim, {
+        toValue: focused ? -2 : 3,
+        useNativeDriver: true,
+        damping: 14,
+        stiffness: 180,
       }),
     ]).start();
   }, [focused]);
 
+  const iconColor = focused ? theme.primary : theme.textSecondary;
+
   return (
     <Animated.View
       style={{
-        width: 40,
-        height: 32,
-        borderRadius: 16,
+        width: TAB_WIDTH,
+        height: 36,
+        borderRadius: 18,
         alignItems: 'center',
         justifyContent: 'center',
-        transform: [{ scale: scaleAnim }],
+        transform: [
+          { scale: scaleAnim },
+          { translateY: translateYAnim },
+        ],
       }}
     >
-      {/* Background pill — separate layer, opacity-only animation */}
       <Animated.View
         style={{
-          position: 'absolute',
-          top: 0,
-          left: 0,
-          right: 0,
-          bottom: 0,
-          borderRadius: 16,
-          backgroundColor: isDark ? 'rgba(108,99,255,0.22)' : 'rgba(108,99,255,0.14)',
+          ...StyleSheet.absoluteFillObject,
+          borderRadius: 14,
+          backgroundColor: isDark ? 'rgba(108,99,255,0.25)' : 'rgba(108,99,255,0.15)',
           opacity: bgOpacityAnim,
         }}
       />
 
-      <Feather
-        name={name}
-        size={20}
-        color={focused ? theme.primary : theme.textSecondary}
-      />
+      <Feather name={name} size={20} color={iconColor} />
     </Animated.View>
   );
 }

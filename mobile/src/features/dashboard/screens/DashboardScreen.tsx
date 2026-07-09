@@ -30,7 +30,7 @@ export function DashboardScreen() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: theme.background }} edges={['top']}>
       <ScrollView
-        contentContainerStyle={{ paddingBottom: spacing.xxxxl }}
+        contentContainerStyle={{ paddingBottom: spacing.xxxxl + spacing.lg }}
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl refreshing={isRefetching} onRefresh={refetch} />

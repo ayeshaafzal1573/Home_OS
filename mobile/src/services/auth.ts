@@ -31,4 +31,10 @@ export const authApi = {
 
   resetPassword: (token: string, password: string) =>
     api.post<ApiResponse<null>>('/auth/reset-password', { token, password }),
+
+  me: () =>
+    api.get<ApiResponse<User>>('/auth/me').then((r) => r.data.data!),
+
+  changePassword: (currentPassword: string, newPassword: string) =>
+    api.post<ApiResponse<null>>('/auth/change-password', { currentPassword, newPassword }),
 };

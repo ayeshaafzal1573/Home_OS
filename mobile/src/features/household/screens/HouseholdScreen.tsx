@@ -1,4 +1,5 @@
 import { View, Text, FlatList, RefreshControl, TouchableOpacity } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useState } from 'react';
 import { useThemeStore } from '../../../store';
 import { colors, typography, spacing, borderRadius } from '../../../theme';
@@ -47,7 +48,7 @@ export function HouseholdScreen() {
 
   if (!household) {
     return (
-      <View style={{ flex: 1, backgroundColor: theme.background, justifyContent: 'center' }}>
+      <SafeAreaView style={{ flex: 1, backgroundColor: theme.background, justifyContent: 'center' }} edges={['top']}>
         <EmptyState icon="🏠" title="No household yet" subtitle="Create one to get started" />
         <View style={{ padding: spacing.xl }}>
           <Button title="Create Household" onPress={() => setShowCreate(true)} />
@@ -64,12 +65,12 @@ export function HouseholdScreen() {
             <Button title="Create" onPress={handleCreate} loading={createMutation.isPending} />
           </View>
         </BottomSheet>
-      </View>
+      </SafeAreaView>
     );
   }
 
   return (
-    <View style={{ flex: 1, backgroundColor: theme.background }}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: theme.background }} edges={['top']}>
       <View style={{ padding: spacing.xl, paddingBottom: spacing.sm }}>
         <Text style={[typography.heading1, { color: theme.text }]}>{household.name}</Text>
         <Text style={[typography.body, { color: theme.textSecondary, marginTop: spacing.xs }]}>
@@ -158,6 +159,6 @@ export function HouseholdScreen() {
           <Button title="Send Invite" onPress={handleInvite} loading={inviteMutation.isPending} />
         </View>
       </BottomSheet>
-    </View>
+    </SafeAreaView>
   );
 }

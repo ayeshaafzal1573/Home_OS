@@ -1,4 +1,5 @@
 import { View, Text, FlatList, RefreshControl, TouchableOpacity } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useState } from 'react';
 import { useThemeStore } from '../../../store';
 import { colors, typography, spacing, borderRadius } from '../../../theme';
@@ -47,7 +48,7 @@ export function BillsScreen() {
   if (isLoading) return <Loader />;
 
   return (
-    <View style={{ flex: 1, backgroundColor: theme.background }}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: theme.background }} edges={['top']}>
       <View style={{ padding: spacing.xl, paddingBottom: spacing.sm }}>
         <Text style={[typography.heading1, { color: theme.text }]}>Bills</Text>
         <Text style={[typography.body, { color: theme.textSecondary, marginTop: spacing.xs }]}>
@@ -148,6 +149,6 @@ export function BillsScreen() {
           <Button title="Save" onPress={handleCreate} loading={createMutation.isPending} />
         </View>
       </BottomSheet>
-    </View>
+    </SafeAreaView>
   );
 }

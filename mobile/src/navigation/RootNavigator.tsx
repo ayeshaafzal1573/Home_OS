@@ -10,6 +10,9 @@ import { AuthNavigator } from './AuthNavigator';
 import { MainNavigator } from './MainNavigator';
 import { ProfileScreen } from '../features/profile/screens/ProfileScreen';
 import { SettingsScreen } from '../features/settings/screens/SettingsScreen';
+import { HouseholdScreen } from '../features/household/screens/HouseholdScreen';
+import { ChangePasswordScreen } from '../features/auth/screens/ChangePasswordScreen';
+import { LogoutScreen } from '../features/auth/screens/LogoutScreen';
 import { getItem, setItem } from '../store/storage';
 import { STORAGE_KEYS } from '../constants';
 import type { RootStackParamList } from '../types';
@@ -69,6 +72,9 @@ export function RootNavigator() {
             <Stack.Screen name="Main" component={MainNavigator} />
             <Stack.Screen name="Profile" component={ProfileScreen} />
             <Stack.Screen name="Settings" component={SettingsScreen} />
+            <Stack.Screen name="Household" component={HouseholdScreen} />
+            <Stack.Screen name="ChangePassword" component={ChangePasswordScreen} />
+            <Stack.Screen name="Logout" component={LogoutScreen} />
           </>
         ) : (
           <Stack.Screen name="Auth" component={AuthNavigator} />

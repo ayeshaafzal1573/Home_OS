@@ -9,6 +9,7 @@ import {
   NativeScrollEvent,
   NativeSyntheticEvent,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button, Logo } from '../../../components';
 import { useThemeStore } from '../../../store';
 import { colors, typography, spacing } from '../../../theme';
@@ -148,8 +149,8 @@ export function OnboardingScreen({ onComplete }: OnboardingScreenProps) {
   );
 
   return (
-    <View style={{ flex: 1, backgroundColor: theme.background }}>
-      <View style={{ flex: 1, paddingTop: 60 }}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: theme.background }} edges={['top']}>
+      <View style={{ flex: 1 }}>
         <FlatList
           ref={flatListRef}
           data={PAGES}
@@ -226,6 +227,6 @@ export function OnboardingScreen({ onComplete }: OnboardingScreenProps) {
           </TouchableOpacity>
         )}
       </View>
-    </View>
+    </SafeAreaView>
   );
 }

@@ -1,4 +1,5 @@
 import { View, Text, KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRoute, useNavigation, RouteProp } from '@react-navigation/native';
 import { Button, Input, useToast } from '../../../components';
 import { useThemeStore } from '../../../store';
@@ -26,36 +27,38 @@ export function ResetPasswordScreen() {
   };
 
   return (
-    <KeyboardAvoidingView
-      style={{ flex: 1, backgroundColor: theme.background }}
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-    >
-      <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', padding: spacing.xxl }}>
-        <View style={{ alignItems: 'center', marginBottom: spacing.xxxxl }}>
-          <Text style={[typography.display, { color: theme.text }]}>New Password</Text>
-          <Text style={[typography.body, { color: theme.textSecondary, marginTop: spacing.xs }]}>
-            Choose a new password
-          </Text>
-        </View>
+    <SafeAreaView style={{ flex: 1, backgroundColor: theme.background }} edges={['top']}>
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      >
+        <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', padding: spacing.xxl }}>
+          <View style={{ alignItems: 'center', marginBottom: spacing.xxxxl }}>
+            <Text style={[typography.display, { color: theme.text }]}>New Password</Text>
+            <Text style={[typography.body, { color: theme.textSecondary, marginTop: spacing.xs }]}>
+              Choose a new password
+            </Text>
+          </View>
 
-        <View style={{ gap: spacing.lg }}>
-          <Input
-            label="New Password"
-            placeholder="At least 8 characters"
-            secureTextEntry
-            onChangeText={(v) => setValue('password', v, { shouldValidate: true })}
-            error={errors.password?.message}
-          />
-          <Input
-            label="Confirm Password"
-            placeholder="Repeat your password"
-            secureTextEntry
-            onChangeText={(v) => setValue('confirmPassword', v, { shouldValidate: true })}
-            error={errors.confirmPassword?.message}
-          />
-          <Button title="Reset Password" onPress={handleSubmit(onSubmit)} />
-        </View>
-      </ScrollView>
-    </KeyboardAvoidingView>
+          <View style={{ gap: spacing.lg }}>
+            <Input
+              label="New Password"
+              placeholder="At least 8 characters"
+              secureTextEntry
+              onChangeText={(v) => setValue('password', v, { shouldValidate: true })}
+              error={errors.password?.message}
+            />
+            <Input
+              label="Confirm Password"
+              placeholder="Repeat your password"
+              secureTextEntry
+              onChangeText={(v) => setValue('confirmPassword', v, { shouldValidate: true })}
+              error={errors.confirmPassword?.message}
+            />
+            <Button title="Reset Password" onPress={handleSubmit(onSubmit)} />
+          </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 }

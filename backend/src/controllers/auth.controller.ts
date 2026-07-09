@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import { authService } from '../services/auth.service';
 import { asyncHandler } from '../utils/asyncHandler';
 import { sendSuccess, sendCreated } from '../utils/response';
+import type { AuthRequest } from '../middlewares/authenticate';
 
 export const authController = {
   register: asyncHandler(async (req: Request, res: Response) => {
@@ -38,5 +39,16 @@ export const authController = {
     const { token, password } = req.body;
     await authService.resetPassword(token, password);
     sendSuccess(res, null, 'Password reset successfully');
+  }),
+
+  me: asyncHandler(async (req: AuthRequest, res: Response) => {
+    const user = await authService.me(req.user!.userId);
+    sendSuccess(res, user);
+  }),
+
+  changePassword: asyncHandler(async (req: AuthRequest, res: Response) => {
+    const { currentPassword, newPassword } = req.body;
+    await authService.changePassword(req.user!.userId, currentPassword, newPassword);
+    sendSuccess(res, null, 'Password changed successfully');
   }),
 };

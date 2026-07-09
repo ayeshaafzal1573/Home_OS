@@ -1,4 +1,5 @@
 import { View, Text, KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { Button, Input, useToast } from '../../../components';
 import { useThemeStore } from '../../../store';
@@ -24,30 +25,32 @@ export function ForgotPasswordScreen() {
   };
 
   return (
-    <KeyboardAvoidingView
-      style={{ flex: 1, backgroundColor: theme.background }}
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-    >
-      <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', padding: spacing.xxl }}>
-        <View style={{ alignItems: 'center', marginBottom: spacing.xxxxl }}>
-          <Text style={[typography.display, { color: theme.text }]}>Reset Password</Text>
-          <Text style={[typography.body, { color: theme.textSecondary, marginTop: spacing.xs }]}>
-            Enter your email to receive a reset link
-          </Text>
-        </View>
+    <SafeAreaView style={{ flex: 1, backgroundColor: theme.background }} edges={['top']}>
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      >
+        <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', padding: spacing.xxl }}>
+          <View style={{ alignItems: 'center', marginBottom: spacing.xxxxl }}>
+            <Text style={[typography.display, { color: theme.text }]}>Reset Password</Text>
+            <Text style={[typography.body, { color: theme.textSecondary, marginTop: spacing.xs }]}>
+              Enter your email to receive a reset link
+            </Text>
+          </View>
 
-        <View style={{ gap: spacing.lg }}>
-          <Input
-            label="Email"
-            placeholder="Enter your email"
-            keyboardType="email-address"
-            autoCapitalize="none"
-            onChangeText={(v) => setValue('email', v, { shouldValidate: true })}
-            error={errors.email?.message}
-          />
-          <Button title="Send Reset Link" onPress={handleSubmit(onSubmit)} />
-        </View>
-      </ScrollView>
-    </KeyboardAvoidingView>
+          <View style={{ gap: spacing.lg }}>
+            <Input
+              label="Email"
+              placeholder="Enter your email"
+              keyboardType="email-address"
+              autoCapitalize="none"
+              onChangeText={(v) => setValue('email', v, { shouldValidate: true })}
+              error={errors.email?.message}
+            />
+            <Button title="Send Reset Link" onPress={handleSubmit(onSubmit)} />
+          </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 }

@@ -1,6 +1,9 @@
-import { Modal, View, Text, TouchableOpacity, ScrollView } from 'react-native';
+import { useEffect, useRef } from 'react';
+import { Modal, View, Text, TouchableOpacity, ScrollView, Animated, Dimensions } from 'react-native';
 import { useThemeStore } from '../store';
 import { colors, borderRadius, typography, spacing } from '../theme';
+
+const { height: SCREEN_HEIGHT } = Dimensions.get('window');
 
 interface BottomSheetProps {
   visible: boolean;
@@ -13,38 +16,85 @@ export function BottomSheet({ visible, onClose, title, children }: BottomSheetPr
   const scheme = useThemeStore((s) => s.scheme);
   const theme = colors[scheme];
 
+  const slideAnim = useRef(new Animated.Value(SCREEN_HEIGHT)).current;
+  const backdropOpacity = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    if (visible) {
+      Animated.parallel([
+        Animated.spring(slideAnim, {
+          toValue: 0,
+          useNativeDriver: true,
+          damping: 20,
+          stiffness: 200,
+        }),
+        Animated.timing(backdropOpacity, {
+          toValue: 1,
+          duration: 250,
+          useNativeDriver: true,
+        }),
+      ]).start();
+    } else {
+      Animated.parallel([
+        Animated.timing(slideAnim, {
+          toValue: SCREEN_HEIGHT,
+          duration: 200,
+          useNativeDriver: true,
+        }),
+        Animated.timing(backdropOpacity, {
+          toValue: 0,
+          duration: 200,
+          useNativeDriver: true,
+        }),
+      ]).start();
+    }
+  }, [visible]);
+
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <TouchableOpacity
-        style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)' }}
-        activeOpacity={1}
-        onPress={onClose}
-      >
-        <TouchableOpacity activeOpacity={1} onPress={() => {}} style={{ marginTop: 'auto' }}>
-          <View style={{
-            backgroundColor: theme.card,
-            borderTopLeftRadius: borderRadius.xl,
-            borderTopRightRadius: borderRadius.xl,
-            paddingTop: spacing.xxl,
-            paddingHorizontal: spacing.xxl,
-            paddingBottom: spacing.xxxxl,
-            maxHeight: 'auto',
-          }}>
-            <View style={{
-              width: 36, height: 4, borderRadius: 2,
-              backgroundColor: theme.textSecondary,
-              alignSelf: 'center', marginBottom: spacing.lg,
-              opacity: 0.3,
-            }} />
-            {title && (
-              <Text style={[typography.heading2, { color: theme.text, marginBottom: spacing.lg }]}>
-                {title}
-              </Text>
-            )}
-            <ScrollView>{children}</ScrollView>
-          </View>
+    <Modal visible={visible} transparent animationType="none" onRequestClose={onClose}>
+      <Animated.View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', opacity: backdropOpacity }}>
+        <TouchableOpacity
+          style={{ flex: 1, justifyContent: 'flex-end' }}
+          activeOpacity={1}
+          onPress={onClose}
+        >
+          <Animated.View
+            style={{
+              transform: [{ translateY: slideAnim }],
+            }}
+          >
+            <TouchableOpacity activeOpacity={1} onPress={() => {}}>
+              <View style={{
+                backgroundColor: theme.card,
+                borderTopLeftRadius: borderRadius.xl,
+                borderTopRightRadius: borderRadius.xl,
+                paddingTop: spacing.xxl,
+                paddingHorizontal: spacing.xxl,
+                paddingBottom: spacing.xxxxl,
+                maxHeight: SCREEN_HEIGHT * 0.7,
+              }}>
+                <View style={{
+                  width: 40, height: 5, borderRadius: 2.5,
+                  backgroundColor: theme.textSecondary,
+                  alignSelf: 'center', marginBottom: spacing.lg,
+                  opacity: 0.25,
+                }} />
+                {title && (
+                  <Text style={[typography.heading2, { color: theme.text, marginBottom: spacing.lg }]}>
+                    {title}
+                  </Text>
+                )}
+                <ScrollView
+                  showsVerticalScrollIndicator={false}
+                  keyboardShouldPersistTaps="handled"
+                >
+                  {children}
+                </ScrollView>
+              </View>
+            </TouchableOpacity>
+          </Animated.View>
         </TouchableOpacity>
-      </TouchableOpacity>
+      </Animated.View>
     </Modal>
   );
 }

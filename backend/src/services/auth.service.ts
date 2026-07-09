@@ -4,6 +4,7 @@ import { userRepository, refreshTokenRepository } from '../repositories/user.rep
 import { signAccessToken, signRefreshToken, verifyRefreshToken } from '../utils/jwt';
 import { ConflictError, UnauthorizedError, NotFoundError, AppError } from '../utils/errors';
 import { env } from '../config/env';
+import { emailService } from './email.service';
 
 export const authService = {
   register: async (name: string, email: string, password: string) => {
@@ -69,14 +70,13 @@ export const authService = {
 
   forgotPassword: async (email: string) => {
     const user = await userRepository.findByEmail(email);
-    if (!user) return; // Silent — don't reveal whether email exists
+    if (!user) return;
 
     const resetToken = crypto.randomBytes(32).toString('hex');
-    const resetTokenExpiry = new Date(Date.now() + 60 * 60 * 1000); // 1 hour
+    const resetTokenExpiry = new Date(Date.now() + 60 * 60 * 1000);
     await userRepository.update(user.id, { resetToken, resetTokenExpiry });
 
-    // TODO: send email with reset link
-    // emailService.sendPasswordReset(email, resetToken);
+    await emailService.sendPasswordReset(email, resetToken);
   },
 
   resetPassword: async (token: string, newPassword: string) => {
@@ -91,6 +91,26 @@ export const authService = {
       resetToken: null,
       resetTokenExpiry: null,
     });
+
+    await refreshTokenRepository.deleteAllByUser(user.id);
+  },
+
+  me: async (userId: string) => {
+    const user = await userRepository.findById(userId);
+    if (!user) throw new NotFoundError('User');
+    const { password: _, ...userWithoutPassword } = user;
+    return userWithoutPassword;
+  },
+
+  changePassword: async (userId: string, currentPassword: string, newPassword: string) => {
+    const user = await userRepository.findById(userId);
+    if (!user) throw new NotFoundError('User');
+
+    const isMatch = await bcrypt.compare(currentPassword, user.password);
+    if (!isMatch) throw new UnauthorizedError('Current password is incorrect');
+
+    const hashedPassword = await bcrypt.hash(newPassword, 12);
+    await userRepository.update(user.id, { password: hashedPassword });
 
     await refreshTokenRepository.deleteAllByUser(user.id);
   },
