@@ -8,12 +8,14 @@ import { SplashScreen } from '../features/auth/screens/SplashScreen';
 import { OnboardingScreen } from '../features/onboarding/screens/OnboardingScreen';
 import { AuthNavigator } from './AuthNavigator';
 import { MainNavigator } from './MainNavigator';
-import { ProfileScreen } from '../features/profile/screens/ProfileScreen';
-import { SettingsScreen } from '../features/settings/screens/SettingsScreen';
+import { navigationRef } from './navigationRef';
 import { HouseholdScreen } from '../features/household/screens/HouseholdScreen';
 import { ChangePasswordScreen } from '../features/auth/screens/ChangePasswordScreen';
 import { LogoutScreen } from '../features/auth/screens/LogoutScreen';
 import { UpdateProfileScreen } from '../features/auth/screens/UpdateProfileScreen';
+import { NotificationCenterScreen } from '../features/notifications/screens/NotificationCenterScreen';
+import { AnalyticsScreen } from '../features/analytics/screens/AnalyticsScreen';
+import { DocumentsScreen } from '../features/documents/screens/DocumentsScreen';
 import { getItem, setItem } from '../store/storage';
 import { STORAGE_KEYS } from '../constants';
 import type { RootStackParamList } from '../types';
@@ -42,7 +44,7 @@ export function RootNavigator() {
   }
 
   return (
-    <NavigationContainer
+    <NavigationContainer ref={navigationRef}
       theme={{
         dark: scheme === 'dark',
         colors: {
@@ -71,12 +73,13 @@ export function RootNavigator() {
         {isAuthenticated ? (
           <>
             <Stack.Screen name="Main" component={MainNavigator} />
-            <Stack.Screen name="Profile" component={ProfileScreen} />
-            <Stack.Screen name="Settings" component={SettingsScreen} />
             <Stack.Screen name="Household" component={HouseholdScreen} />
             <Stack.Screen name="ChangePassword" component={ChangePasswordScreen} />
             <Stack.Screen name="Logout" component={LogoutScreen} />
             <Stack.Screen name="UpdateProfile" component={UpdateProfileScreen} />
+            <Stack.Screen name="NotificationCenter" component={NotificationCenterScreen} />
+            <Stack.Screen name="Analytics" component={AnalyticsScreen} />
+            <Stack.Screen name="Documents" component={DocumentsScreen} />
           </>
         ) : (
           <Stack.Screen name="Auth" component={AuthNavigator} />

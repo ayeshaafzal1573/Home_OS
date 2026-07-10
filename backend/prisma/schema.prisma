@@ -42,11 +42,14 @@ model User {
   email             String    @unique
   password          String
   avatar            String?
+  phone             String?
+  houseNo           String?
   isEmailVerified   Boolean   @default(false)
   emailVerifyToken  String?
   resetToken        String?
   resetTokenExpiry  DateTime?
   fcmToken          String?
+  monthlyBudget     Int       @default(5000)
   createdAt         DateTime  @default(now())
   updatedAt         DateTime  @updatedAt
 
@@ -57,6 +60,9 @@ model User {
   createdExpenses   Expense[]          @relation("ExpenseCreatedBy")
   assignedTasks     Task[]
   refreshTokens     RefreshToken[]
+  notifications     Notification[]
+  notificationPrefs NotificationPreference[]
+  sentInvitations   Invitation[]          @relation("SentInvitations")
 
   @@map("users")
 }
@@ -93,6 +99,8 @@ model Household {
   appliances    Appliance[]
   documents     Document[]
   categories    ExpenseCategory[]
+  notifications Notification[]
+  invitations   Invitation[]
 
   @@map("households")
 }
@@ -259,4 +267,85 @@ model Document {
   household Household @relation(fields: [householdId], references: [id], onDelete: Cascade)
 
   @@map("documents")
+}
+
+// ─────────────────────────────────────────────
+// NOTIFICATIONS
+// ─────────────────────────────────────────────
+
+enum NotificationType {
+  BILL_REMINDER
+  BILL_OVERDUE
+  EXPENSE_SHARED
+  TASK_ASSIGNED
+  TASK_COMPLETED
+  GROCERY_UPDATED
+  MEMBER_JOINED
+  BUDGET_ALERT
+  WARRANTY_EXPIRY
+  MAINTENANCE_REMINDER
+  SUBSCRIPTION_RENEWAL
+  AI_INSIGHT
+  DIGEST
+  SYSTEM
+}
+
+model Notification {
+  id          String           @id @default(uuid())
+  householdId String
+  userId      String?
+  type        NotificationType
+  title       String
+  body        String?
+  data        Json?
+  read        Boolean          @default(false)
+  createdAt   DateTime         @default(now())
+
+  household Household @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  user      User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([householdId, createdAt(sort: Desc)])
+  @@index([userId, read, createdAt(sort: Desc)])
+  @@map("notifications")
+}
+
+// ─────────────────────────────────────────────
+// INVITATIONS
+// ─────────────────────────────────────────────
+
+model Invitation {
+  id          String   @id @default(uuid())
+  householdId String
+  email       String
+  role        HouseholdRole @default(MEMBER)
+  token       String   @unique
+  invitedById String
+  acceptedAt  DateTime?
+  expiresAt   DateTime
+  createdAt   DateTime @default(now())
+
+  household Household @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  invitedBy User      @relation("SentInvitations", fields: [invitedById], references: [id])
+
+  @@map("invitations")
+}
+
+// ─────────────────────────────────────────────
+// NOTIFICATION PREFERENCES
+// ─────────────────────────────────────────────
+
+model NotificationPreference {
+  id             String           @id @default(uuid())
+  userId         String
+  type           NotificationType
+  pushEnabled    Boolean          @default(true)
+  inAppEnabled   Boolean          @default(true)
+  emailEnabled   Boolean          @default(false)
+  quietHoursFrom String?
+  quietHoursTo   String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, type])
+  @@map("notification_preferences")
 }

@@ -4,11 +4,12 @@ import { useNavigation } from '@react-navigation/native';
 import { useThemeStore, useAuthStore } from '../../../store';
 import { colors, typography, spacing } from '../../../theme';
 import { Button } from '../../../components';
+import { useAuth } from '../../../hooks/useAuth';
 
 export function LogoutScreen() {
   const scheme = useThemeStore((s) => s.scheme);
   const theme = colors[scheme];
-  const logout = useAuthStore((s) => s.logout);
+  const { logout } = useAuth();
   const navigation = useNavigation();
   const user = useAuthStore((s) => s.user);
 
@@ -18,7 +19,7 @@ export function LogoutScreen() {
       'Are you sure you want to sign out?',
       [
         { text: 'Cancel', style: 'cancel' },
-        { text: 'Sign Out', style: 'destructive', onPress: logout },
+        { text: 'Sign Out', style: 'destructive', onPress: () => logout() },
       ],
     );
   };

@@ -7,20 +7,20 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useThemeStore } from '../store';
 import { colors, typography } from '../theme';
 import type { MainTabParamList } from '../types';
-import { DashboardScreen } from '../features/dashboard/screens/DashboardScreen';
+import { HomeScreen } from '../features/home/screens/HomeScreen';
 import { ExpensesScreen } from '../features/expenses/screens/ExpensesScreen';
-import { BillsScreen } from '../features/bills/screens/BillsScreen';
 import { GroceryScreen } from '../features/grocery/screens/GroceryScreen';
 import { TasksScreen } from '../features/tasks/screens/TasksScreen';
+import { ProfileScreen } from '../features/profile/screens/ProfileScreen';
 
 const Tab = createBottomTabNavigator<MainTabParamList>();
 
 const tabIcons: Record<string, keyof typeof Feather.glyphMap> = {
-  Dashboard: 'grid',
+  Home: 'home',
   Expenses: 'credit-card',
-  Bills: 'file-text',
   Grocery: 'shopping-cart',
   Tasks: 'check-square',
+  Profile: 'user',
 };
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
@@ -79,11 +79,11 @@ export function MainNavigator() {
         ),
       })}
     >
-      <Tab.Screen name="Dashboard" component={DashboardScreen} />
+      <Tab.Screen name="Home" component={HomeScreen} />
       <Tab.Screen name="Expenses" component={ExpensesScreen} />
-      <Tab.Screen name="Bills" component={BillsScreen} />
       <Tab.Screen name="Grocery" component={GroceryScreen} />
       <Tab.Screen name="Tasks" component={TasksScreen} />
+      <Tab.Screen name="Profile" component={ProfileScreen} />
     </Tab.Navigator>
   );
 }

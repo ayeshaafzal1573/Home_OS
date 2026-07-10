@@ -1,6 +1,7 @@
 import { billRepository } from '../repositories/bill.repository';
 import { NotFoundError } from '../utils/errors';
 import { PAGINATION_DEFAULTS } from '../config/constants';
+import { notificationService } from './notification.service';
 
 export const billService = {
   getAll: async (householdId: string, page = 1, limit = PAGINATION_DEFAULTS.LIMIT) => {
@@ -23,12 +24,21 @@ export const billService = {
     amount: number;
     dueDate: string;
   }) => {
-    return billRepository.create({
+    const bill = await billRepository.create({
       householdId,
       billType: data.billType,
       amount: data.amount,
       dueDate: new Date(data.dueDate),
     });
+
+    await notificationService.notifyHousehold(
+      householdId, 'BILL_REMINDER',
+      `New Bill: ${data.billType}`,
+      `${data.billType} bill of $${Number(data.amount).toFixed(2)} added, due ${new Date(data.dueDate).toLocaleDateString()}`,
+      { screen: 'Bills', params: { billId: bill.id } },
+    );
+
+    return bill;
   },
 
   update: async (id: string, householdId: string, data: Record<string, unknown>) => {
@@ -48,6 +58,15 @@ export const billService = {
   markAsPaid: async (id: string, householdId: string) => {
     const bill = await billRepository.findById(id, householdId);
     if (!bill) throw new NotFoundError('Bill');
-    return billRepository.update(id, { status: 'PAID', paidDate: new Date() });
+    const updated = await billRepository.update(id, { status: 'PAID', paidDate: new Date() });
+
+    await notificationService.notifyHousehold(
+      householdId, 'BILL_REMINDER',
+      `Bill Paid: ${bill.billType}`,
+      `${bill.billType} bill of $${Number(bill.amount).toFixed(2)} has been marked as paid`,
+      { screen: 'Bills', params: { billId: id } },
+    );
+
+    return updated;
   },
 };

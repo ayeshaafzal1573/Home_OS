@@ -82,7 +82,7 @@ export function ExpensesScreen() {
         )}
       />
 
-      <View style={{ padding: spacing.xl, paddingTop: 0, paddingBottom: spacing.xxl + 80 }}>
+      <View style={{ padding: spacing.xl, paddingTop: 0, paddingBottom: spacing.xxl }}>
         <Button title="Add Expense" onPress={() => setShowSheet(true)} />
       </View>
 

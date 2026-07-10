@@ -2,6 +2,7 @@ import { expenseRepository } from '../repositories/expense.repository';
 import { NotFoundError } from '../utils/errors';
 import { prisma } from '../config/prisma';
 import { PAGINATION_DEFAULTS } from '../config/constants';
+import { notificationService } from './notification.service';
 
 export const expenseService = {
   getAll: async (householdId: string, page = 1, limit = PAGINATION_DEFAULTS.LIMIT) => {
@@ -27,7 +28,7 @@ export const expenseService = {
     paidById: string;
     receipt?: string;
   }) => {
-    return expenseRepository.create({
+    const expense = await expenseRepository.create({
       householdId,
       createdById,
       categoryId: data.categoryId,
@@ -37,6 +38,17 @@ export const expenseService = {
       paidById: data.paidById,
       receipt: data.receipt,
     });
+
+    if (data.paidById !== createdById) {
+      await notificationService.notifyUser(
+        householdId, data.paidById, 'EXPENSE_SHARED',
+        `Expense Added: $${Number(data.amount).toFixed(2)}`,
+        `${data.description} - added by someone in the household`,
+        { screen: 'Expenses', params: { expenseId: expense.id } },
+      );
+    }
+
+    return expense;
   },
 
   update: async (id: string, householdId: string, data: Record<string, unknown>) => {

@@ -33,4 +33,10 @@ export const householdController = {
     await householdService.removeMember(req.user!.userId, req.params.memberId);
     sendSuccess(res, null, 'Member removed');
   }),
+
+  acceptInvitation: asyncHandler(async (req: AuthRequest, res: Response) => {
+    const { token } = req.body;
+    await householdService.acceptInvitation(token, req.user!.userId);
+    sendSuccess(res, null, 'Invitation accepted');
+  }),
 };

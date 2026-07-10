@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { StatusBar, useColorScheme } from 'react-native';
-import { AppProviders } from './src/providers/AppProviders';
+import { AppProviders, queryClient } from './src/providers/AppProviders';
 import { RootNavigator } from './src/navigation';
 import { useAuthStore, useThemeStore } from './src/store';
 import { colors } from './src/theme';
@@ -8,7 +8,8 @@ import { preloadStorage, getItem, clearTokens } from './src/store/storage';
 import { STORAGE_KEYS } from './src/constants';
 import { Loader } from './src/components';
 import api from './src/services/api';
-import { registerForPushNotifications } from './src/services/notifications';
+import { registerForPushNotifications, setupNotificationListeners } from './src/services/notifications';
+import { navigationRef } from './src/navigation/navigationRef';
 
 export default function App() {
   const scheme = useThemeStore((s) => s.scheme);
@@ -69,9 +70,25 @@ export default function App() {
   }, [systemScheme, ready]);
 
   useEffect(() => {
-    if (isAuthenticated) {
-      registerForPushNotifications();
-    }
+    if (!isAuthenticated) return;
+    registerForPushNotifications();
+
+    const cleanup = setupNotificationListeners(
+      (notification) => {
+        const data = notification.request.content.data;
+        if (data?.type) {
+          queryClient.invalidateQueries({ queryKey: ['notifications'] });
+        }
+      },
+      (response) => {
+        const data = response.notification.request.content.data;
+        if (data?.screen && navigationRef.isReady()) {
+          navigationRef.navigate(data.screen as any, data.params as any);
+        }
+      },
+    );
+
+    return cleanup;
   }, [isAuthenticated]);
 
   if (!ready) return <Loader />;

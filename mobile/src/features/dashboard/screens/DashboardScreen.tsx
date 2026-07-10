@@ -1,5 +1,6 @@
 import { View, Text, ScrollView, RefreshControl, TouchableOpacity } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useNavigation } from '@react-navigation/native';
 import { useThemeStore, useAuthStore } from '../../../store';
 import { colors, typography, spacing } from '../../../theme';
 import { Loader } from '../../../components';
@@ -11,6 +12,9 @@ import { UpcomingBills } from '../components/UpcomingBills';
 import { PendingTasks } from '../components/PendingTasks';
 import { RecentExpenses } from '../components/RecentExpenses';
 import { useDashboard } from '../hooks/useDashboard';
+import { useUnreadCount } from '../../notifications/hooks/useNotifications';
+import type { RootStackParamList } from '../../../types';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 
 function getGreeting(): string {
   const hour = new Date().getHours();
@@ -23,7 +27,9 @@ export function DashboardScreen() {
   const scheme = useThemeStore((s) => s.scheme);
   const theme = colors[scheme];
   const user = useAuthStore((s) => s.user);
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { data, isLoading, refetch, isRefetching } = useDashboard();
+  const { data: unreadCount } = useUnreadCount();
 
   if (isLoading) return <Loader />;
 
@@ -50,18 +56,36 @@ export function DashboardScreen() {
               </Text>
             </View>
             <View style={{ flexDirection: 'row', gap: spacing.sm, alignItems: 'center' }}>
-              <TouchableOpacity style={{
-                width: 44, height: 44, borderRadius: 22,
-                backgroundColor: theme.secondary,
-                alignItems: 'center', justifyContent: 'center',
-              }}>
+              <TouchableOpacity
+                onPress={() => navigation.navigate('NotificationCenter')}
+                style={{
+                  width: 44, height: 44, borderRadius: 22,
+                  backgroundColor: theme.secondary,
+                  alignItems: 'center', justifyContent: 'center',
+                }}
+              >
                 <Text style={{ fontSize: 20 }}>🔔</Text>
+                {(unreadCount ?? 0) > 0 && (
+                  <View style={{
+                    position: 'absolute', top: -2, right: -2,
+                    width: 18, height: 18, borderRadius: 9,
+                    backgroundColor: theme.error,
+                    alignItems: 'center', justifyContent: 'center',
+                  }}>
+                    <Text style={{ color: '#fff', fontSize: 10, fontWeight: '700' }}>
+                      {unreadCount! > 9 ? '9+' : unreadCount}
+                    </Text>
+                  </View>
+                )}
               </TouchableOpacity>
-              <TouchableOpacity style={{
-                width: 44, height: 44, borderRadius: 22,
-                backgroundColor: theme.primary,
-                alignItems: 'center', justifyContent: 'center',
-              }}>
+              <TouchableOpacity
+                onPress={() => navigation.navigate('Profile')}
+                style={{
+                  width: 44, height: 44, borderRadius: 22,
+                  backgroundColor: theme.primary,
+                  alignItems: 'center', justifyContent: 'center',
+                }}
+              >
                 <Text style={{ color: '#FFFFFF', fontSize: 18, fontWeight: '700' }}>
                   {user?.name?.charAt(0)?.toUpperCase() ?? 'H'}
                 </Text>

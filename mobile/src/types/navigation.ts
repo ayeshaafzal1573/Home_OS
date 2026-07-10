@@ -4,24 +4,26 @@ export type AuthStackParamList = {
   Login: undefined;
   Register: undefined;
   ForgotPassword: undefined;
-  ResetPassword: { token: string };
+  VerifyOTP: { email: string };
+  ResetPassword: { email: string; otp: string };
 };
 
 export type MainTabParamList = {
-  Dashboard: undefined;
+  Home: undefined;
   Expenses: undefined;
-  Bills: undefined;
   Grocery: undefined;
   Tasks: undefined;
+  Profile: undefined;
 };
 
 export type RootStackParamList = {
   Auth: NavigatorScreenParams<AuthStackParamList>;
   Main: NavigatorScreenParams<MainTabParamList>;
-  Profile: undefined;
-  Settings: undefined;
   Household: undefined;
   ChangePassword: undefined;
   Logout: undefined;
   UpdateProfile: undefined;
+  NotificationCenter: undefined;
+  Analytics: undefined;
+  Documents: undefined;
 };

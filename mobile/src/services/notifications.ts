@@ -1,7 +1,6 @@
 import { Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import * as Device from 'expo-device';
-import Constants from 'expo-constants';
 import api from './api';
 
 Notifications.setNotificationHandler({
@@ -31,10 +30,6 @@ export async function registerForPushNotifications(): Promise<string | null> {
     return null;
   }
 
-  const projectId = Constants.expoConfig?.extra?.eas?.projectId;
-  const tokenData = await Notifications.getExpoPushTokenAsync({ projectId });
-  const token = tokenData.data;
-
   if (Platform.OS === 'android') {
     await Notifications.setNotificationChannelAsync('default', {
       name: 'default',
@@ -43,6 +38,9 @@ export async function registerForPushNotifications(): Promise<string | null> {
       lightColor: '#6C63FF',
     });
   }
+
+  const tokenData = await Notifications.getDevicePushTokenAsync();
+  const token = tokenData.data;
 
   try {
     await api.post('/notifications/push-token', { token });

@@ -2,6 +2,8 @@ import { expenseRepository } from '../repositories/expense.repository';
 import { billRepository } from '../repositories/bill.repository';
 import { taskRepository } from '../repositories/task.repository';
 import { groceryRepository } from '../repositories/grocery.repository';
+import { prisma } from '../config/prisma';
+import { NotFoundError } from '../utils/errors';
 
 const CATEGORY_COLORS = [
   '#6C63FF',
@@ -17,10 +19,16 @@ const CATEGORY_COLORS = [
 ];
 
 export const dashboardService = {
-  getSummary: async (householdId: string) => {
+  getSummary: async (householdId: string, userId?: string) => {
     const now = new Date();
     const year = now.getFullYear();
     const month = now.getMonth() + 1;
+
+    let totalBudget = 5000;
+    if (userId) {
+      const user = await prisma.user.findUnique({ where: { id: userId }, select: { monthlyBudget: true } });
+      if (user) totalBudget = user.monthlyBudget;
+    }
 
     const [
       monthlyTotalResult,
@@ -58,7 +66,6 @@ export const dashboardService = {
 
     const estimatedIncome = Math.round(monthlySpending * 1.25);
     const saved = estimatedIncome - monthlySpending;
-    const totalBudget = 5000;
     const budgetUsed = Math.min(monthlySpending, totalBudget);
     const budgetRemaining = totalBudget - budgetUsed;
     const budgetProgress = totalBudget > 0 ? (budgetUsed / totalBudget) * 100 : 0;

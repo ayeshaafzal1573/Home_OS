@@ -32,12 +32,18 @@ export const authController = {
   forgotPassword: asyncHandler(async (req: Request, res: Response) => {
     const { email } = req.body;
     await authService.forgotPassword(email);
-    sendSuccess(res, null, 'If that email exists, a reset link has been sent');
+    sendSuccess(res, null, 'If that email exists, an OTP has been sent');
+  }),
+
+  verifyOTP: asyncHandler(async (req: Request, res: Response) => {
+    const { email, otp } = req.body;
+    await authService.verifyOTP(email, otp);
+    sendSuccess(res, null, 'OTP verified');
   }),
 
   resetPassword: asyncHandler(async (req: Request, res: Response) => {
-    const { token, password } = req.body;
-    await authService.resetPassword(token, password);
+    const { email, otp, password } = req.body;
+    await authService.resetPassword(email, otp, password);
     sendSuccess(res, null, 'Password reset successfully');
   }),
 
@@ -53,8 +59,18 @@ export const authController = {
   }),
 
   updateProfile: asyncHandler(async (req: AuthRequest, res: Response) => {
-    const { name, email } = req.body;
-    const user = await authService.updateProfile(req.user!.userId, { name, email });
+    const { name, email, phone, houseNo } = req.body;
+    const user = await authService.updateProfile(req.user!.userId, { name, email, phone, houseNo });
     sendSuccess(res, user, 'Profile updated');
+  }),
+
+  uploadAvatar: asyncHandler(async (req: AuthRequest, res: Response) => {
+    const file = req.file;
+    if (!file) {
+      return res.status(400).json({ message: 'No file uploaded' });
+    }
+    const avatar = `/uploads/${file.filename}`;
+    const user = await authService.updateProfile(req.user!.userId, { avatar });
+    sendSuccess(res, user, 'Avatar updated');
   }),
 };

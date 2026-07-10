@@ -1,5 +1,7 @@
-import api, { setTokens, clearTokens } from './api';
+import api, { setTokens } from './api';
 import type { ApiResponse, User } from '../types';
+import { getItem } from '../store/storage';
+import { STORAGE_KEYS } from '../constants';
 
 interface AuthResult {
   user: User;
@@ -23,14 +25,23 @@ export const authApi = {
   refresh: (refreshToken: string) =>
     api.post<ApiResponse<{ accessToken: string }>>('/auth/refresh', { refreshToken }),
 
-  logout: () =>
-    api.post<ApiResponse<null>>('/auth/logout').finally(() => clearTokens()),
+  logout: async () => {
+    const refreshToken = getItem(STORAGE_KEYS.REFRESH_TOKEN);
+    if (refreshToken) {
+      await api.post<ApiResponse<null>>('/auth/logout', { refreshToken }).catch(() => {});
+    }
+    const { clearTokens } = await import('./api');
+    clearTokens();
+  },
 
   forgotPassword: (email: string) =>
     api.post<ApiResponse<null>>('/auth/forgot-password', { email }),
 
-  resetPassword: (token: string, password: string) =>
-    api.post<ApiResponse<null>>('/auth/reset-password', { token, password }),
+  verifyOTP: (email: string, otp: string) =>
+    api.post<ApiResponse<null>>('/auth/verify-otp', { email, otp }),
+
+  resetPassword: (email: string, otp: string, password: string) =>
+    api.post<ApiResponse<null>>('/auth/reset-password', { email, otp, password }),
 
   me: () =>
     api.get<ApiResponse<User>>('/auth/me').then((r) => r.data.data!),
@@ -38,6 +49,14 @@ export const authApi = {
   changePassword: (currentPassword: string, newPassword: string) =>
     api.post<ApiResponse<null>>('/auth/change-password', { currentPassword, newPassword }),
 
-  updateProfile: (data: { name: string; email: string }) =>
+  updateProfile: (data: { name: string; email: string; phone?: string; houseNo?: string }) =>
     api.put<ApiResponse<User>>('/auth/profile', data).then((r) => r.data.data!),
+
+  uploadAvatar: (uri: string) => {
+    const formData = new FormData();
+    formData.append('avatar', { uri, type: 'image/jpeg', name: 'avatar.jpg' } as any);
+    return api.post<ApiResponse<User>>('/auth/avatar', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    }).then((r) => r.data.data!);
+  },
 };

@@ -1,11 +1,12 @@
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
-import morgan from 'morgan';
 import { env } from './config/env';
 import { prisma } from './config/prisma';
+import cron from 'node-cron';
 import { logger } from './utils/logger';
 import { errorHandler } from './middlewares/errorHandler';
+import { notificationScheduler } from './services/notification-scheduler.service';
 
 // Import routes
 import authRoutes from './routes/auth.routes';
@@ -16,6 +17,7 @@ import groceryRoutes from './routes/grocery.routes';
 import taskRoutes from './routes/task.routes';
 import dashboardRoutes from './routes/dashboard.routes';
 import notificationRoutes from './routes/notification.routes';
+import documentRoutes from './routes/document.routes';
 
 const app = express();
 
@@ -25,10 +27,6 @@ app.use(cors({
   origin: env.CLIENT_URL,
   credentials: true,
 }));
-
-if (env.NODE_ENV !== 'test') {
-  app.use(morgan(env.NODE_ENV === 'production' ? 'combined' : 'dev'));
-}
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
@@ -47,6 +45,10 @@ app.use('/groceries', groceryRoutes);
 app.use('/tasks', taskRoutes);
 app.use('/dashboard', dashboardRoutes);
 app.use('/notifications', notificationRoutes);
+app.use('/documents', documentRoutes);
+
+// Serve uploaded files
+app.use('/uploads', express.static('uploads'));
 
 // Fallback 404 handler for unmatched routes
 app.use((req, res) => {
@@ -67,6 +69,17 @@ async function startServer() {
     app.listen(PORT, () => {
       logger.info(`🚀 Server running in ${env.NODE_ENV} mode on port ${PORT}`);
     });
+
+    if (env.NODE_ENV !== 'test') {
+      notificationScheduler.runAll()
+        .then(() => logger.info('✅ Initial notification check complete'))
+        .catch((err) => logger.error('Initial notification check error:', err));
+
+      cron.schedule('0 */6 * * *', () => {
+        notificationScheduler.runAll().catch((err) => logger.error('Notification scheduler error:', err));
+      });
+      logger.info('⏰ Notification scheduler started (every 6 hours)');
+    }
   } catch (error) {
     logger.error('❌ Failed to start server due to database connection error:', error);
     process.exit(1);

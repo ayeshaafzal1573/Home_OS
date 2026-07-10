@@ -68,21 +68,45 @@ export const authService = {
     await refreshTokenRepository.deleteByToken(token).catch(() => {});
   },
 
+  generateOTP: (): string => {
+    return Math.floor(100000 + Math.random() * 900000).toString();
+  },
+
   forgotPassword: async (email: string) => {
     const user = await userRepository.findByEmail(email);
     if (!user) return;
 
-    const resetToken = crypto.randomBytes(32).toString('hex');
-    const resetTokenExpiry = new Date(Date.now() + 60 * 60 * 1000);
-    await userRepository.update(user.id, { resetToken, resetTokenExpiry });
+    const otp = authService.generateOTP();
+    const resetTokenExpiry = new Date(Date.now() + 10 * 60 * 1000);
+    await userRepository.update(user.id, { resetToken: otp, resetTokenExpiry });
 
-    await emailService.sendPasswordReset(email, resetToken);
+    await emailService.sendOTP(email, otp);
   },
 
-  resetPassword: async (token: string, newPassword: string) => {
-    const user = await userRepository.findByResetToken(token);
-    if (!user || !user.resetTokenExpiry || user.resetTokenExpiry < new Date()) {
-      throw new AppError('Invalid or expired reset token', 400);
+  verifyOTP: async (email: string, otp: string) => {
+    const user = await userRepository.findByEmail(email);
+    if (!user || !user.resetToken || !user.resetTokenExpiry) {
+      throw new AppError('No OTP requested for this email', 400);
+    }
+    if (user.resetTokenExpiry < new Date()) {
+      throw new AppError('OTP has expired', 400);
+    }
+    if (user.resetToken !== otp) {
+      throw new AppError('Invalid OTP', 400);
+    }
+    return { verified: true };
+  },
+
+  resetPassword: async (email: string, otp: string, newPassword: string) => {
+    const user = await userRepository.findByEmail(email);
+    if (!user || !user.resetToken || !user.resetTokenExpiry) {
+      throw new AppError('No password reset requested', 400);
+    }
+    if (user.resetTokenExpiry < new Date()) {
+      throw new AppError('OTP has expired', 400);
+    }
+    if (user.resetToken !== otp) {
+      throw new AppError('Invalid OTP', 400);
     }
 
     const hashedPassword = await bcrypt.hash(newPassword, 12);
@@ -115,7 +139,7 @@ export const authService = {
     await refreshTokenRepository.deleteAllByUser(user.id);
   },
 
-  updateProfile: async (userId: string, data: { name?: string; email?: string }) => {
+  updateProfile: async (userId: string, data: { name?: string; email?: string; phone?: string; houseNo?: string; avatar?: string; monthlyBudget?: number }) => {
     const user = await userRepository.findById(userId);
     if (!user) throw new NotFoundError('User');
 

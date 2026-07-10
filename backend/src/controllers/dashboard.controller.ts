@@ -10,7 +10,7 @@ export const dashboardController = {
   getSummary: asyncHandler(async (req: AuthRequest, res: Response) => {
     const member = await prisma.householdMember.findFirst({ where: { userId: req.user!.userId } });
     if (!member) throw new NotFoundError('Household');
-    const summary = await dashboardService.getSummary(member.householdId);
+    const summary = await dashboardService.getSummary(member.householdId, req.user!.userId);
     sendSuccess(res, summary);
   }),
 };

@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { Modal, View, Text, TouchableOpacity, ScrollView, Animated, Dimensions } from 'react-native';
+import { Modal, View, Text, TouchableOpacity, ScrollView, Animated, Dimensions, Keyboard } from 'react-native';
 import { useThemeStore } from '../store';
 import { colors, borderRadius, typography, spacing } from '../theme';
 
@@ -15,9 +15,16 @@ interface BottomSheetProps {
 export function BottomSheet({ visible, onClose, title, children }: BottomSheetProps) {
   const scheme = useThemeStore((s) => s.scheme);
   const theme = colors[scheme];
+  const keyboardUp = useRef(false);
 
   const slideAnim = useRef(new Animated.Value(SCREEN_HEIGHT)).current;
   const backdropOpacity = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    const showSub = Keyboard.addListener('keyboardDidShow', () => { keyboardUp.current = true; });
+    const hideSub = Keyboard.addListener('keyboardDidHide', () => { keyboardUp.current = false; });
+    return () => { showSub.remove(); hideSub.remove(); };
+  }, []);
 
   useEffect(() => {
     if (visible) {
@@ -50,13 +57,21 @@ export function BottomSheet({ visible, onClose, title, children }: BottomSheetPr
     }
   }, [visible]);
 
+  const handleBackdropPress = () => {
+    if (keyboardUp.current) {
+      Keyboard.dismiss();
+    } else {
+      onClose();
+    }
+  };
+
   return (
     <Modal visible={visible} transparent animationType="none" onRequestClose={onClose}>
       <Animated.View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', opacity: backdropOpacity }}>
         <TouchableOpacity
           style={{ flex: 1, justifyContent: 'flex-end' }}
           activeOpacity={1}
-          onPress={onClose}
+          onPress={handleBackdropPress}
         >
           <Animated.View
             style={{

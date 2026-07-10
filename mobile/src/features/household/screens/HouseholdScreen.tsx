@@ -1,8 +1,10 @@
 import { View, Text, FlatList, RefreshControl, TouchableOpacity } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useState } from 'react';
+import { useNavigation } from '@react-navigation/native';
 import { useThemeStore } from '../../../store';
 import { colors, typography, spacing, borderRadius } from '../../../theme';
+import { Feather } from '@expo/vector-icons';
 import { Card, Button, Input, BottomSheet, Loader, EmptyState, useToast } from '../../../components';
 import { useHousehold, useCreateHousehold, useInviteMember, useRemoveMember } from '../hooks/useHousehold';
 
@@ -44,6 +46,8 @@ export function HouseholdScreen() {
     }
   };
 
+  const navigation = useNavigation();
+
   if (isLoading) return <Loader />;
 
   if (!household) {
@@ -72,7 +76,12 @@ export function HouseholdScreen() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: theme.background }} edges={['top']}>
       <View style={{ padding: spacing.xl, paddingBottom: spacing.sm }}>
-        <Text style={[typography.heading1, { color: theme.text }]}>{household.name}</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginBottom: spacing.sm }}>
+          <TouchableOpacity onPress={() => navigation.goBack()}>
+            <Feather name="arrow-left" size={24} color={theme.text} />
+          </TouchableOpacity>
+          <Text style={[typography.heading1, { color: theme.text }]}>{household.name}</Text>
+        </View>
         <Text style={[typography.body, { color: theme.textSecondary, marginTop: spacing.xs }]}>
           {household.members.length} {household.members.length === 1 ? 'member' : 'members'}
         </Text>

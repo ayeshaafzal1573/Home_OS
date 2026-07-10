@@ -13,6 +13,7 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "app.homeos",
+      "googleServicesFile": "./ios/GoogleService-Info.plist",
       "infoPlist": {
         "NSFaceIDUsageDescription": "Use Face ID to unlock HomeOS"
       }
@@ -21,13 +22,15 @@
       "adaptiveIcon": {
         "backgroundColor": "#ffffff"
       },
-      "package": "app.homeos"
+      "package": "app.homeos",
+      "googleServicesFile": "./android/app/google-services.json"
     },
     "plugins": [
       "expo-local-authentication",
       "expo-secure-store",
       "expo-font",
       "expo-asset",
+      "expo-notifications",
       "@react-native-community/datetimepicker"
     ]
   }

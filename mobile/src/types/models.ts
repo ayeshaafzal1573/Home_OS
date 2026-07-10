@@ -3,6 +3,8 @@ export interface User {
   name: string;
   email: string;
   avatar: string | null;
+  phone: string | null;
+  houseNo: string | null;
   isEmailVerified: boolean;
   createdAt: string;
   updatedAt: string;
@@ -121,6 +123,34 @@ export interface SpendingByCategory {
   amount: number;
   percentage: number;
   color: string;
+}
+
+export type NotificationType =
+  | 'BILL_REMINDER'
+  | 'BILL_OVERDUE'
+  | 'EXPENSE_SHARED'
+  | 'TASK_ASSIGNED'
+  | 'TASK_COMPLETED'
+  | 'GROCERY_UPDATED'
+  | 'MEMBER_JOINED'
+  | 'BUDGET_ALERT'
+  | 'WARRANTY_EXPIRY'
+  | 'MAINTENANCE_REMINDER'
+  | 'SUBSCRIPTION_RENEWAL'
+  | 'AI_INSIGHT'
+  | 'DIGEST'
+  | 'SYSTEM';
+
+export interface Notification {
+  id: string;
+  householdId: string;
+  userId: string | null;
+  type: NotificationType;
+  title: string;
+  body: string | null;
+  data: Record<string, unknown> | null;
+  read: boolean;
+  createdAt: string;
 }
 
 export interface DashboardSummary {

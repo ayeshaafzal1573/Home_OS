@@ -1,156 +1,388 @@
-import { useState } from 'react';
-import { View, Text, TouchableOpacity, ScrollView } from 'react-native';
+import { useState, useEffect, useCallback } from 'react';
+import { View, Text, TouchableOpacity, ScrollView, Alert, Image, ActivityIndicator, Switch, TextInput } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { useThemeStore, useAuthStore } from '../../../store';
 import { colors, typography, spacing, borderRadius } from '../../../theme';
 import { Feather } from '@expo/vector-icons';
-import { BottomSheet } from '../../../components';
+import * as ImagePicker from 'expo-image-picker';
+import * as LocalAuthentication from 'expo-local-authentication';
+import { authApi } from '../../../services/auth';
+import { useToast } from '../../../components';
+import { useI18n } from '../../../i18n';
 import type { RootStackParamList } from '../../../types';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 
 export function ProfileScreen() {
   const scheme = useThemeStore((s) => s.scheme);
   const theme = colors[scheme];
+  const isDark = scheme === 'dark';
   const user = useAuthStore((s) => s.user);
+  const setUser = useAuthStore((s) => s.setUser);
   const toggle = useThemeStore((s) => s.toggle);
-  const logout = useAuthStore((s) => s.logout);
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
-  const [showSheet, setShowSheet] = useState(false);
+  const [avatarUri, setAvatarUri] = useState<string | null>(user?.avatar ?? null);
+  const [uploading, setUploading] = useState(false);
+  const toast = useToast();
+  const { language, setLanguage } = useI18n();
 
-  const menuItems = [
-    { label: 'Settings', icon: '⚙️', onPress: () => { setShowSheet(false); navigation.navigate('Settings'); } },
-    { label: 'Household', icon: '🏠', onPress: () => { setShowSheet(false); navigation.navigate('Household'); } },
-  ];
+  const [pushEnabled, setPushEnabled] = useState(true);
+  const [alertEnabled, setAlertEnabled] = useState(true);
+  const [biometricEnabled, setBiometricEnabled] = useState(false);
+  const [budgetText, setBudgetText] = useState(String((user as any)?.monthlyBudget ?? 5000));
+  const [savingBudget, setSavingBudget] = useState(false);
 
-  const handleUpdateProfile = () => {
-    setShowSheet(false);
-    navigation.navigate('UpdateProfile');
+  const handleBiometric = useCallback(async () => {
+    const compatible = await LocalAuthentication.hasHardwareAsync();
+    if (!compatible) {
+      toast.show({ message: 'Biometric not available on this device', type: 'warning' });
+      return;
+    }
+    const enrolled = await LocalAuthentication.isEnrolledAsync();
+    if (!enrolled) {
+      toast.show({ message: 'No biometric enrolled. Set up in device settings.', type: 'warning' });
+      return;
+    }
+    const result = await LocalAuthentication.authenticateAsync({
+      promptMessage: biometricEnabled ? 'Disable Biometric' : 'Enable Biometric',
+      fallbackLabel: 'Use passcode',
+    });
+    if (result.success) {
+      setBiometricEnabled(!biometricEnabled);
+      toast.show({ message: `Biometric ${biometricEnabled ? 'disabled' : 'enabled'}`, type: 'success' });
+    }
+  }, [biometricEnabled]);
+
+  const saveBudget = useCallback(async () => {
+    const val = parseInt(budgetText, 10);
+    if (isNaN(val) || val < 0) {
+      toast.show({ message: 'Enter a valid budget amount', type: 'warning' });
+      return;
+    }
+    setSavingBudget(true);
+    try {
+      const updated = await authApi.updateProfile({ name: user!.name, email: user!.email, monthlyBudget: val });
+      setUser(updated);
+      toast.show({ message: 'Budget updated', type: 'success' });
+    } catch {
+      toast.show({ message: 'Failed to save budget', type: 'error' });
+    } finally {
+      setSavingBudget(false);
+    }
+  }, [budgetText, user]);
+
+  useEffect(() => {
+    if (user?.avatar) setAvatarUri(user.avatar);
+  }, [user?.avatar]);
+
+  const pickImage = async () => {
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      allowsEditing: true,
+      aspect: [1, 1],
+      quality: 0.8,
+    });
+    if (!result.canceled && result.assets[0]) {
+      const uri = result.assets[0].uri;
+      setAvatarUri(uri);
+      setUploading(true);
+      try {
+        const updated = await authApi.uploadAvatar(uri);
+        setUser(updated);
+        toast.show({ message: 'Profile photo updated', type: 'success' });
+      } catch {
+        toast.show({ message: 'Failed to upload photo', type: 'error' });
+        setAvatarUri(user?.avatar ?? null);
+      } finally {
+        setUploading(false);
+      }
+    }
   };
 
-  const handleChangePassword = () => {
-    setShowSheet(false);
-    navigation.navigate('ChangePassword');
+  const glassCard = {
+    backgroundColor: isDark ? 'rgba(255,255,255,0.05)' : 'rgba(255,255,255,0.7)',
+    borderRadius: borderRadius.lg,
+    borderWidth: 1,
+    borderColor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.8)',
+    padding: spacing.lg,
   };
 
-  const handleLogout = () => {
-    setShowSheet(false);
-    navigation.navigate('Logout');
-  };
+  const sectionTitle = (title: string) => (
+    <Text style={[typography.bodyBold, { color: theme.text, marginBottom: spacing.md }]}>{title}</Text>
+  );
+
+  const menuRow = (label: string, icon: string, onPress?: () => void, right?: React.ReactNode) => (
+    <TouchableOpacity
+      key={label}
+      onPress={onPress}
+      disabled={!onPress}
+      style={{
+        flexDirection: 'row', alignItems: 'center', gap: spacing.md,
+        paddingVertical: spacing.sm,
+        borderBottomWidth: 1, borderBottomColor: theme.border,
+      }}
+      activeOpacity={onPress ? 0.6 : 1}
+    >
+      <Text style={{ fontSize: 18, width: 28, textAlign: 'center' }}>{icon}</Text>
+      <Text style={[typography.body, { color: theme.text, flex: 1 }]}>{label}</Text>
+      {right ?? (onPress ? <Feather name="chevron-right" size={18} color={theme.textSecondary} /> : null)}
+    </TouchableOpacity>
+  );
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: theme.background }} edges={['top']}>
-      <ScrollView contentContainerStyle={{ padding: spacing.xl, gap: spacing.xxl }}>
-        <TouchableOpacity
-          onPress={() => setShowSheet(true)}
-          style={{ alignItems: 'center', gap: spacing.lg, marginTop: spacing.xxxxl }}
-          activeOpacity={0.7}
-        >
-          <View style={{
-            width: 88, height: 88, borderRadius: 44,
-            backgroundColor: theme.primary, alignItems: 'center', justifyContent: 'center',
-          }}>
-            <Text style={{ color: '#fff', fontSize: 36, fontWeight: '700' }}>
-              {user?.name?.charAt(0).toUpperCase()}
-            </Text>
-          </View>
-          <View style={{ alignItems: 'center', gap: spacing.xs }}>
-            <Text style={[typography.heading2, { color: theme.text }]}>{user?.name}</Text>
-            <Text style={[typography.body, { color: theme.textSecondary }]}>{user?.email}</Text>
-          </View>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          onPress={toggle}
-          style={{
-            flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
-            backgroundColor: theme.card,
-            borderRadius: borderRadius.md,
-            borderWidth: 1,
-            borderColor: theme.border,
-            padding: spacing.lg,
-          }}
-        >
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-            <Feather name={scheme === 'dark' ? 'moon' : 'sun'} size={18} color={theme.text} />
-            <Text style={[typography.body, { color: theme.text }]}>Dark Mode</Text>
-          </View>
-          <View style={{
-            width: 44, height: 24, borderRadius: 12,
-            backgroundColor: scheme === 'dark' ? theme.primary : theme.surface,
-            justifyContent: 'center',
-            paddingHorizontal: 3,
-          }}>
-            <View style={{
-              width: 18, height: 18, borderRadius: 9,
-              backgroundColor: '#fff',
-              alignSelf: scheme === 'dark' ? 'flex-end' : 'flex-start',
-            }} />
-          </View>
-        </TouchableOpacity>
-
-        <View style={{
-          backgroundColor: theme.card,
-          borderRadius: borderRadius.md,
-          borderWidth: 1,
-          borderColor: theme.border,
-          overflow: 'hidden',
-        }}>
-          {menuItems.map((item, idx) => (
-            <TouchableOpacity
-              key={item.label}
-              onPress={item.onPress}
-              style={{
-                flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
-                padding: spacing.lg,
-                borderBottomWidth: idx < menuItems.length - 1 ? 1 : 0,
-                borderBottomColor: theme.border,
-              }}
-            >
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-                <Text style={{ fontSize: 18 }}>{item.icon}</Text>
-                <Text style={[typography.body, { color: theme.text }]}>{item.label}</Text>
+      <ScrollView contentContainerStyle={{ paddingBottom: spacing.xxxxl * 2 }} showsVerticalScrollIndicator={false}>
+        <View style={{ padding: spacing.xl, gap: spacing.xxl }}>
+          {/* Avatar + Name + Contact */}
+          <View style={{ alignItems: 'center', gap: spacing.md, paddingTop: spacing.lg }}>
+            <TouchableOpacity onPress={pickImage} activeOpacity={0.7} disabled={uploading}>
+              <View style={{ position: 'relative' }}>
+                <View style={{
+                  width: 110, height: 110, borderRadius: 55,
+                  backgroundColor: avatarUri ? 'transparent' : theme.primary,
+                  alignItems: 'center', justifyContent: 'center',
+                  overflow: 'hidden',
+                  borderWidth: 3, borderColor: theme.primary + '40',
+                  shadowColor: theme.primary, shadowOffset: { width: 0, height: 8 },
+                  shadowOpacity: 0.3, shadowRadius: 20, elevation: 8,
+                }}>
+                  {uploading ? (
+                    <ActivityIndicator color="#fff" />
+                  ) : avatarUri ? (
+                    <Image source={{ uri: avatarUri }} style={{ width: '100%', height: '100%' }} />
+                  ) : (
+                    <Text style={{ color: '#fff', fontSize: 44, fontWeight: '700' }}>
+                      {user?.name?.charAt(0).toUpperCase()}
+                    </Text>
+                  )}
+                </View>
+                <View style={{
+                  position: 'absolute', bottom: 2, right: 2,
+                  width: 30, height: 30, borderRadius: 15,
+                  backgroundColor: theme.primary,
+                  alignItems: 'center', justifyContent: 'center',
+                  borderWidth: 2.5, borderColor: theme.background,
+                }}>
+                  <Feather name="camera" size={14} color="#fff" />
+                </View>
               </View>
-              <Text style={[typography.body, { color: theme.textSecondary }]}>→</Text>
             </TouchableOpacity>
-          ))}
+            <View style={{ alignItems: 'center', gap: spacing.xs }}>
+              <Text style={[typography.heading2, { color: theme.text }]}>{user?.name}</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}>
+                <Feather name="mail" size={14} color={theme.textSecondary} />
+                <Text style={[typography.body, { color: theme.textSecondary }]}>{user?.email}</Text>
+              </View>
+              {(user as any)?.phone && (
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}>
+                  <Feather name="phone" size={14} color={theme.textSecondary} />
+                  <Text style={[typography.body, { color: theme.textSecondary }]}>{(user as any).phone}</Text>
+                </View>
+              )}
+              {(user as any)?.houseNo && (
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}>
+                  <Feather name="home" size={14} color={theme.textSecondary} />
+                  <Text style={[typography.body, { color: theme.textSecondary }]}>{(user as any).houseNo}</Text>
+                </View>
+              )}
+              <TouchableOpacity
+                onPress={() => navigation.navigate('UpdateProfile')}
+                style={{
+                  flexDirection: 'row', alignItems: 'center', gap: spacing.xs,
+                  marginTop: spacing.xs,
+                  paddingHorizontal: spacing.lg, paddingVertical: spacing.sm,
+                  borderRadius: 999,
+                  backgroundColor: theme.primary + '20',
+                  borderWidth: 1, borderColor: theme.primary + '40',
+                }}
+              >
+                <Feather name="edit-2" size={14} color={theme.primary} />
+                <Text style={[typography.captionBold, { color: theme.primary }]}>Edit Profile</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+
+          {/* 3 Stat Boxes */}
+          <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+            <View style={[glassCard, { flex: 1, alignItems: 'center', gap: spacing.xs }]}>
+              <Feather name="credit-card" size={22} color={theme.warning} />
+              <Text style={[typography.heading2, { color: theme.text }]}>24</Text>
+              <Text style={[typography.small, { color: theme.textSecondary }]}>Expenses</Text>
+            </View>
+            <View style={[glassCard, { flex: 1, alignItems: 'center', gap: spacing.xs }]}>
+              <Feather name="check-square" size={22} color={theme.primary} />
+              <Text style={[typography.heading2, { color: theme.text }]}>8</Text>
+              <Text style={[typography.small, { color: theme.textSecondary }]}>Tasks</Text>
+            </View>
+            <View style={[glassCard, { flex: 1, alignItems: 'center', gap: spacing.xs }]}>
+              <Feather name="check-circle" size={22} color={theme.success} />
+              <Text style={[typography.heading2, { color: theme.text }]}>12</Text>
+              <Text style={[typography.small, { color: theme.textSecondary }]}>Done</Text>
+            </View>
+          </View>
+
+          {/* Family Members */}
+          <View style={glassCard}>
+            {sectionTitle('Family Members')}
+            {menuRow('Household', '🏠', () => navigation.navigate('Household'))}
+          </View>
+
+          {/* Documents */}
+          <View style={glassCard}>
+            {sectionTitle('Documents')}
+            {menuRow('View Documents', '📄', () => navigation.navigate('Documents'))}
+            {menuRow('Upload New', '📤', () => navigation.navigate('Documents'))}
+          </View>
+
+          {/* Appliances */}
+          <View style={glassCard}>
+            {sectionTitle('Appliances')}
+            {menuRow('Manage Appliances', '🔧', () => toast.show({ message: 'Coming soon', type: 'info' }))}
+          </View>
+
+          {/* Language */}
+          <View style={glassCard}>
+            {sectionTitle('Language / زبان')}
+            <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+              {[
+                { key: 'en', label: 'English', native: 'English' },
+                { key: 'ur', label: 'Urdu', native: 'اردو' },
+              ].map((lang) => {
+                const isActive = language === lang.key;
+                return (
+                  <TouchableOpacity
+                    key={lang.key}
+                    onPress={() => setLanguage(lang.key as 'en' | 'ur')}
+                    style={{
+                      flex: 1,
+                      paddingVertical: spacing.md,
+                      borderRadius: borderRadius.sm,
+                      backgroundColor: isActive ? theme.primary : theme.surface,
+                      alignItems: 'center',
+                    }}
+                  >
+                    <Text style={[typography.captionBold, { color: isActive ? '#fff' : theme.text }]}>
+                      {lang.native}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+          </View>
+
+          {/* Settings */}
+          <View style={glassCard}>
+            {sectionTitle('Settings')}
+            <View style={{ gap: spacing.xs }}>
+              <View style={{
+                flexDirection: 'row', alignItems: 'center', gap: spacing.md,
+                paddingVertical: spacing.sm,
+                borderBottomWidth: 1, borderBottomColor: theme.border,
+              }}>
+                <Text style={{ fontSize: 18, width: 28, textAlign: 'center' }}>🌙</Text>
+                <Text style={[typography.body, { color: theme.text, flex: 1 }]}>Dark Mode</Text>
+                <TouchableOpacity onPress={toggle} style={{
+                  width: 50, height: 28, borderRadius: 14,
+                  backgroundColor: scheme === 'dark' ? theme.primary : theme.surface,
+                  justifyContent: 'center', paddingHorizontal: 3,
+                }}>
+                  <View style={{
+                    width: 22, height: 22, borderRadius: 11, backgroundColor: '#fff',
+                    alignSelf: scheme === 'dark' ? 'flex-end' : 'flex-start',
+                  }} />
+                </TouchableOpacity>
+              </View>
+              <View style={{
+                flexDirection: 'row', alignItems: 'center', gap: spacing.md,
+                paddingVertical: spacing.sm,
+                borderBottomWidth: 1, borderBottomColor: theme.border,
+              }}>
+                <Text style={{ fontSize: 18, width: 28, textAlign: 'center' }}>🔔</Text>
+                <Text style={[typography.body, { color: theme.text, flex: 1 }]}>Push Notifications</Text>
+                <Switch
+                  value={pushEnabled}
+                  onValueChange={setPushEnabled}
+                  trackColor={{ false: theme.border, true: theme.primary + '80' }}
+                  thumbColor={pushEnabled ? theme.primary : theme.textSecondary}
+                />
+              </View>
+              <View style={{
+                flexDirection: 'row', alignItems: 'center', gap: spacing.md,
+                paddingVertical: spacing.sm,
+                borderBottomWidth: 1, borderBottomColor: theme.border,
+              }}>
+                <Text style={{ fontSize: 18, width: 28, textAlign: 'center' }}>⚠️</Text>
+                <Text style={[typography.body, { color: theme.text, flex: 1 }]}>Alerts</Text>
+                <Switch
+                  value={alertEnabled}
+                  onValueChange={setAlertEnabled}
+                  trackColor={{ false: theme.border, true: theme.primary + '80' }}
+                  thumbColor={alertEnabled ? theme.primary : theme.textSecondary}
+                />
+              </View>
+              <View style={{
+                flexDirection: 'row', alignItems: 'center', gap: spacing.md,
+                paddingVertical: spacing.sm,
+                borderBottomWidth: 1, borderBottomColor: theme.border,
+              }}>
+                <Text style={{ fontSize: 18, width: 28, textAlign: 'center' }}>🔒</Text>
+                <Text style={[typography.body, { color: theme.text, flex: 1 }]}>Biometric</Text>
+                <Switch
+                  value={biometricEnabled}
+                  onValueChange={handleBiometric}
+                  trackColor={{ false: theme.border, true: theme.primary + '80' }}
+                  thumbColor={biometricEnabled ? theme.primary : theme.textSecondary}
+                />
+              </View>
+              <View style={{
+                flexDirection: 'row', alignItems: 'center', gap: spacing.md,
+                paddingVertical: spacing.sm,
+              }}>
+                <Text style={{ fontSize: 18, width: 28, textAlign: 'center' }}>💰</Text>
+                <Text style={[typography.body, { color: theme.text, flex: 1 }]}>Monthly Budget</Text>
+                <TextInput
+                  style={[typography.bodyBold, {
+                    color: theme.primary,
+                    backgroundColor: theme.surface,
+                    borderRadius: borderRadius.md,
+                    paddingHorizontal: spacing.sm,
+                    paddingVertical: 2,
+                    minWidth: 80,
+                    textAlign: 'right',
+                  }]}
+                  value={budgetText}
+                  onChangeText={setBudgetText}
+                  keyboardType="numeric"
+                  onBlur={saveBudget}
+                  returnKeyType="done"
+                />
+                {savingBudget && <ActivityIndicator size="small" color={theme.primary} />}
+              </View>
+            </View>
+          </View>
+
+          {/* Sign Out */}
+          <TouchableOpacity
+            onPress={() => {
+              Alert.alert('Sign Out', 'Are you sure you want to sign out?', [
+                { text: 'Cancel', style: 'cancel' },
+                { text: 'Sign Out', style: 'destructive', onPress: () => navigation.navigate('Logout') },
+              ]);
+            }}
+            style={{
+              flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.md,
+              paddingVertical: spacing.lg,
+              borderRadius: borderRadius.lg,
+              borderWidth: 1,
+              borderColor: theme.error + '40',
+              backgroundColor: isDark ? 'rgba(239,68,68,0.08)' : 'rgba(239,68,68,0.05)',
+            }}
+          >
+            <Feather name="log-out" size={18} color={theme.error} />
+            <Text style={[typography.bodyBold, { color: theme.error }]}>Sign Out</Text>
+          </TouchableOpacity>
         </View>
       </ScrollView>
-
-      <BottomSheet visible={showSheet} onClose={() => setShowSheet(false)} title="Profile Options">
-        <View style={{ gap: spacing.lg }}>
-          <TouchableOpacity
-            onPress={handleUpdateProfile}
-            style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.sm }}
-          >
-            <Text style={{ fontSize: 20 }}>✏️</Text>
-            <View>
-              <Text style={[typography.body, { color: theme.text }]}>Update Details</Text>
-              <Text style={[typography.caption, { color: theme.textSecondary }]}>Change name or email</Text>
-            </View>
-          </TouchableOpacity>
-          <TouchableOpacity
-            onPress={handleChangePassword}
-            style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.sm }}
-          >
-            <Text style={{ fontSize: 20 }}>🔐</Text>
-            <View>
-              <Text style={[typography.body, { color: theme.text }]}>Change Password</Text>
-              <Text style={[typography.caption, { color: theme.textSecondary }]}>Update your password</Text>
-            </View>
-          </TouchableOpacity>
-          <TouchableOpacity
-            onPress={handleLogout}
-            style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.sm }}
-          >
-            <Text style={{ fontSize: 20 }}>🚪</Text>
-            <View>
-              <Text style={[typography.body, { color: theme.error }]}>Sign Out</Text>
-              <Text style={[typography.caption, { color: theme.textSecondary }]}>Sign out of your account</Text>
-            </View>
-          </TouchableOpacity>
-        </View>
-      </BottomSheet>
     </SafeAreaView>
   );
 }
