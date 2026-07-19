@@ -4,13 +4,44 @@ import { useNavigation } from '@react-navigation/native';
 import { useThemeStore } from '../../../store';
 import { colors, typography, spacing, borderRadius } from '../../../theme';
 import { Feather } from '@expo/vector-icons';
-import { Loader } from '../../../components';
+import { SkeletonLoader } from '../../../components';
 import { useAnalytics } from '../hooks/useAnalytics';
 import { PieChart } from '../../dashboard/components/PieChart';
 import { BarChart } from '../components/BarChart';
 import { AreaChart } from '../components/AreaChart';
 import type { RootStackParamList } from '../../../types';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+
+function AnalyticsSkeleton({ theme }: { theme: any }) {
+  return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: theme.background }} edges={['top']}>
+      <View style={{ padding: spacing.xl, gap: spacing.xxl }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+          <SkeletonLoader width={24} height={24} />
+          <SkeletonLoader width={120} height={28} />
+        </View>
+        <View style={{ backgroundColor: theme.surface, borderRadius: borderRadius.lg, padding: spacing.lg, gap: spacing.sm }}>
+          <SkeletonLoader width="60%" height={18} />
+          <SkeletonLoader width="100%" height={120} />
+        </View>
+        <View style={{ backgroundColor: theme.surface, borderRadius: borderRadius.lg, padding: spacing.lg, gap: spacing.sm }}>
+          <SkeletonLoader width="50%" height={18} />
+          <SkeletonLoader width="100%" height={100} />
+        </View>
+        <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+          <SkeletonLoader width="33%" height={80} />
+          <SkeletonLoader width="33%" height={80} />
+          <SkeletonLoader width="33%" height={80} />
+        </View>
+        <View style={{ backgroundColor: theme.surface, borderRadius: borderRadius.lg, padding: spacing.lg, gap: spacing.sm }}>
+          <SkeletonLoader width="40%" height={18} />
+          <SkeletonLoader width="100%" height={10} />
+          <SkeletonLoader width="100%" height={100} />
+        </View>
+      </View>
+    </SafeAreaView>
+  );
+}
 
 export function AnalyticsScreen() {
   const scheme = useThemeStore((s) => s.scheme);
@@ -27,10 +58,7 @@ export function AnalyticsScreen() {
     padding: spacing.lg,
   };
 
-  if (isLoading) return <Loader />;
-
-  const last6Months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'];
-  const mockTrend = [12000, 15000, 11000, 18000, 14000, data?.spent ?? 0];
+  if (isLoading) return <AnalyticsSkeleton theme={theme} />;
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: theme.background }} edges={['top']}>
@@ -46,9 +74,41 @@ export function AnalyticsScreen() {
           <Text style={[typography.heading1, { color: theme.text }]}>Analytics</Text>
         </View>
 
-        {data && (
+          {data && (
           <>
             {/* Stat Cards */}
+
+            {/* Bar Chart - Category Breakdown */}
+            {data.spendingByCategory && data.spendingByCategory.length > 0 && (
+              <View style={glassCard}>
+                <Text style={[typography.bodyBold, { color: theme.text, marginBottom: spacing.md }]}>
+                  Category Breakdown
+                </Text>
+                <BarChart
+                  data={data.spendingByCategory.map((c) => ({
+                    label: c.category.slice(0, 4),
+                    value: c.amount,
+                    color: c.color,
+                  }))}
+                />
+              </View>
+            )}
+
+            {/* Area Chart - Daily Spending Trend */}
+            {data.recentExpenses && data.recentExpenses.length > 1 && (
+              <View style={glassCard}>
+                <Text style={[typography.bodyBold, { color: theme.text, marginBottom: spacing.md }]}>
+                  Spending Trend
+                </Text>
+                <AreaChart
+                  data={data.recentExpenses.slice(-7).map((e) => ({
+                    label: new Date(e.expenseDate).toLocaleDateString('en', { weekday: 'short' }),
+                    value: e.amount,
+                  }))}
+                  color={theme.primary}
+                />
+              </View>
+            )}
             <View style={{ flexDirection: 'row', gap: spacing.sm }}>
               <View style={[glassCard, { flex: 1, alignItems: 'center', gap: spacing.xs }]}>
                 <Text style={[typography.small, { color: theme.textSecondary }]}>Income</Text>
@@ -71,37 +131,12 @@ export function AnalyticsScreen() {
               <View style={[glassCard, { flex: 1, alignItems: 'center', gap: spacing.xs }]}>
                 <Text style={[typography.small, { color: theme.textSecondary }]}>Saved</Text>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                  <Feather name="dollar-sign" size={14} color={theme.primary} />
+                  <Feather name="trending-up" size={14} color={theme.primary} />
                   <Text style={[typography.bodyBold, { color: theme.primary }]}>
                     Rs.{data.saved.toLocaleString()}
                   </Text>
                 </View>
               </View>
-            </View>
-
-            {/* Bar Chart - Monthly Spending Trend */}
-            <View style={glassCard}>
-              <Text style={[typography.bodyBold, { color: theme.text, marginBottom: spacing.md }]}>
-                Monthly Spending Trend
-              </Text>
-              <BarChart
-                data={last6Months.map((label, i) => ({
-                  label,
-                  value: mockTrend[i],
-                  color: i === 5 ? theme.primary : theme.textSecondary + '60',
-                }))}
-              />
-            </View>
-
-            {/* Area Chart - Spending Flow */}
-            <View style={glassCard}>
-              <Text style={[typography.bodyBold, { color: theme.text, marginBottom: spacing.md }]}>
-                Spending Flow
-              </Text>
-              <AreaChart
-                data={last6Months.map((label, i) => ({ label, value: mockTrend[i] }))}
-                color={theme.primary}
-              />
             </View>
 
             {/* Budget Progress */}

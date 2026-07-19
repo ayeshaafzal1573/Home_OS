@@ -68,4 +68,13 @@ async function clearTokens(): Promise<void> {
 }
 
 export { setTokens, clearTokens };
+
+export const SERVER_URL = API_BASE_URL;
+
+export function getFullUrl(path: string | null): string | null {
+  if (!path) return null;
+  if (path.startsWith('http')) return path;
+  return `${SERVER_URL}${path}`;
+}
+
 export default api;

@@ -135,7 +135,7 @@ export function PieChart({ data }: PieChartProps) {
               maxWidth: innerRadius * 1.7,
             }}
           >
-            ${total.toLocaleString()}
+            Rs. {total.toLocaleString()}
           </Text>
         </View>
       </Animated.View>
@@ -198,7 +198,7 @@ function LegendRow({ slice, theme, index }: any) {
         {slice.percentage}%
       </Text>
       <Text style={[typography.bodyBold, { color: theme.text, minWidth: 60, textAlign: 'right' }]}>
-        ${slice.amount.toLocaleString()}
+        Rs. {slice.amount.toLocaleString()}
       </Text>
     </Animated.View>
   );

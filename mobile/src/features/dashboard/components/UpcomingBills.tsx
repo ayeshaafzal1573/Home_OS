@@ -46,7 +46,7 @@ export function UpcomingBills({ bills }: UpcomingBillsProps) {
                 {bill.billType}
               </Text>
               <Text style={[typography.heading2, { color: isOverdue ? theme.error : theme.text }]}>
-                ${Number(bill.amount).toFixed(0)}
+                Rs. {Number(bill.amount).toFixed(0)}
               </Text>
               <Text style={[typography.caption, {
                 color: isOverdue ? theme.error : theme.warning,

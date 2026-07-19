@@ -8,7 +8,8 @@ import { Feather } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import * as LocalAuthentication from 'expo-local-authentication';
 import { authApi } from '../../../services/auth';
-import { useToast } from '../../../components';
+import { getFullUrl } from '../../../services/api';
+import { SkeletonLoader, useToast } from '../../../components';
 import { useI18n } from '../../../i18n';
 import type { RootStackParamList } from '../../../types';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -21,7 +22,9 @@ export function ProfileScreen() {
   const setUser = useAuthStore((s) => s.setUser);
   const toggle = useThemeStore((s) => s.toggle);
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
-  const [avatarUri, setAvatarUri] = useState<string | null>(user?.avatar ?? null);
+  const [avatarUri, setAvatarUri] = useState<string | null>(getFullUrl(user?.avatar ?? null));
+  const [avatarLoading, setAvatarLoading] = useState(true);
+  const [avatarError, setAvatarError] = useState(false);
   const [uploading, setUploading] = useState(false);
   const toast = useToast();
   const { language, setLanguage } = useI18n();
@@ -72,7 +75,11 @@ export function ProfileScreen() {
   }, [budgetText, user]);
 
   useEffect(() => {
-    if (user?.avatar) setAvatarUri(user.avatar);
+    if (user?.avatar) {
+      setAvatarUri(getFullUrl(user.avatar));
+      setAvatarError(false);
+      setAvatarLoading(true);
+    }
   }, [user?.avatar]);
 
   const pickImage = async () => {
@@ -92,7 +99,7 @@ export function ProfileScreen() {
         toast.show({ message: 'Profile photo updated', type: 'success' });
       } catch {
         toast.show({ message: 'Failed to upload photo', type: 'error' });
-        setAvatarUri(user?.avatar ?? null);
+        setAvatarUri(getFullUrl(user?.avatar ?? null));
       } finally {
         setUploading(false);
       }
@@ -111,7 +118,7 @@ export function ProfileScreen() {
     <Text style={[typography.bodyBold, { color: theme.text, marginBottom: spacing.md }]}>{title}</Text>
   );
 
-  const menuRow = (label: string, icon: string, onPress?: () => void, right?: React.ReactNode) => (
+  const menuRow = (label: string, icon: keyof typeof Feather.glyphMap, onPress?: () => void, right?: React.ReactNode) => (
     <TouchableOpacity
       key={label}
       onPress={onPress}
@@ -123,7 +130,7 @@ export function ProfileScreen() {
       }}
       activeOpacity={onPress ? 0.6 : 1}
     >
-      <Text style={{ fontSize: 18, width: 28, textAlign: 'center' }}>{icon}</Text>
+      <Feather name={icon} size={18} color={theme.textSecondary} style={{ width: 28 }} />
       <Text style={[typography.body, { color: theme.text, flex: 1 }]}>{label}</Text>
       {right ?? (onPress ? <Feather name="chevron-right" size={18} color={theme.textSecondary} /> : null)}
     </TouchableOpacity>
@@ -132,14 +139,22 @@ export function ProfileScreen() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: theme.background }} edges={['top']}>
       <ScrollView contentContainerStyle={{ paddingBottom: spacing.xxxxl * 2 }} showsVerticalScrollIndicator={false}>
-        <View style={{ padding: spacing.xl, gap: spacing.xxl }}>
+        <View style={{ padding: spacing.xl, paddingTop: spacing.md, gap: spacing.xxl }}>
+          {/* Header */}
+          <View>
+            <Text style={[typography.heading1, { color: theme.text }]}>Profile</Text>
+            <Text style={[typography.body, { color: theme.textSecondary, marginTop: spacing.xs }]}>
+              Your account and preferences
+            </Text>
+          </View>
+
           {/* Avatar + Name + Contact */}
-          <View style={{ alignItems: 'center', gap: spacing.md, paddingTop: spacing.lg }}>
+          <View style={{ alignItems: 'center', gap: spacing.md }}>
             <TouchableOpacity onPress={pickImage} activeOpacity={0.7} disabled={uploading}>
               <View style={{ position: 'relative' }}>
                 <View style={{
                   width: 110, height: 110, borderRadius: 55,
-                  backgroundColor: avatarUri ? 'transparent' : theme.primary,
+                  backgroundColor: avatarUri && !avatarError ? 'transparent' : theme.primary,
                   alignItems: 'center', justifyContent: 'center',
                   overflow: 'hidden',
                   borderWidth: 3, borderColor: theme.primary + '40',
@@ -148,8 +163,20 @@ export function ProfileScreen() {
                 }}>
                   {uploading ? (
                     <ActivityIndicator color="#fff" />
-                  ) : avatarUri ? (
-                    <Image source={{ uri: avatarUri }} style={{ width: '100%', height: '100%' }} />
+                  ) : avatarUri && !avatarError ? (
+                    <View style={{ width: '100%', height: '100%' }}>
+                      {avatarLoading && (
+                        <SkeletonLoader width="100%" height={110} circle />
+                      )}
+                      <Image
+                        source={{ uri: avatarUri }}
+                        style={[{
+                          width: '100%', height: '100%',
+                        }, avatarLoading && { position: 'absolute', opacity: 0 }]}
+                        onLoadEnd={() => setAvatarLoading(false)}
+                        onError={() => { setAvatarError(true); setAvatarLoading(false); }}
+                      />
+                    </View>
                   ) : (
                     <Text style={{ color: '#fff', fontSize: 44, fontWeight: '700' }}>
                       {user?.name?.charAt(0).toUpperCase()}
@@ -202,21 +229,125 @@ export function ProfileScreen() {
             </View>
           </View>
 
+          {/* Monthly Budget Card */}
+          <View style={{
+            borderRadius: borderRadius.lg,
+            overflow: 'hidden',
+            shadowColor: theme.primary,
+            shadowOffset: { width: 0, height: 4 },
+            shadowOpacity: 0.25,
+            shadowRadius: 12,
+            elevation: 8,
+          }}>
+            <View style={{
+              backgroundColor: isDark ? 'rgba(108,99,255,0.2)' : theme.primary,
+              padding: spacing.lg,
+              gap: spacing.md,
+            }}>
+              {/* Top Row: Icon + Label + Save */}
+              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                <View style={{
+                  width: 32, height: 32, borderRadius: 8,
+                  backgroundColor: 'rgba(255,255,255,0.2)',
+                  alignItems: 'center', justifyContent: 'center',
+                  marginRight: spacing.sm,
+                }}>
+                  <Feather name="wallet" size={16} color="#fff" />
+                </View>
+                <Text style={[typography.bodyBold, { color: '#fff', flex: 1 }]}>
+                  Monthly Budget
+                </Text>
+                {savingBudget ? (
+                  <ActivityIndicator size="small" color="#fff" />
+                ) : (
+                  <TouchableOpacity
+                    onPress={saveBudget}
+                    style={{
+                      backgroundColor: 'rgba(255,255,255,0.2)',
+                      paddingHorizontal: spacing.md,
+                      paddingVertical: 4,
+                      borderRadius: borderRadius.sm,
+                    }}
+                    activeOpacity={0.7}
+                  >
+                    <Text style={[typography.captionBold, { color: '#fff' }]}>Save</Text>
+                  </TouchableOpacity>
+                )}
+              </View>
+
+              {/* Input Row */}
+              <View style={{
+                flexDirection: 'row', alignItems: 'center',
+                backgroundColor: 'rgba(255,255,255,0.15)',
+                borderRadius: borderRadius.sm,
+                height: 44,
+                paddingHorizontal: spacing.md,
+              }}>
+                <Text style={[typography.bodyBold, { color: 'rgba(255,255,255,0.8)', marginRight: 4 }]}>Rs.</Text>
+                <TextInput
+                  style={{
+                    flex: 1,
+                    color: '#fff',
+                    fontSize: 20,
+                    fontWeight: '700',
+                    height: 44,
+                    paddingVertical: 0,
+                  }}
+                  value={budgetText}
+                  onChangeText={setBudgetText}
+                  keyboardType="numeric"
+                  onBlur={saveBudget}
+                  returnKeyType="done"
+                  placeholder="5000"
+                  placeholderTextColor="rgba(255,255,255,0.35)"
+                />
+              </View>
+
+              {/* Quick Chips */}
+              <View style={{ flexDirection: 'row', gap: spacing.xs }}>
+                {[2000, 5000, 10000, 20000].map((amt) => {
+                  const isActive = budgetText === String(amt);
+                  return (
+                    <TouchableOpacity
+                      key={amt}
+                      onPress={() => setBudgetText(String(amt))}
+                      style={{
+                        flex: 1,
+                        height: 30,
+                        borderRadius: borderRadius.sm,
+                        backgroundColor: isActive ? 'rgba(255,255,255,0.3)' : 'rgba(255,255,255,0.08)',
+                        alignItems: 'center', justifyContent: 'center',
+                      }}
+                      activeOpacity={0.7}
+                    >
+                      <Text style={[typography.small, {
+                        color: isActive ? '#fff' : 'rgba(255,255,255,0.6)',
+                        fontWeight: isActive ? '700' : '500',
+                      }]}>
+                        {amt >= 1000 ? `${amt / 1000}K` : amt}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            </View>
+          </View>
+
           {/* 3 Stat Boxes */}
           <View style={{ flexDirection: 'row', gap: spacing.sm }}>
             <View style={[glassCard, { flex: 1, alignItems: 'center', gap: spacing.xs }]}>
               <Feather name="credit-card" size={22} color={theme.warning} />
-              <Text style={[typography.heading2, { color: theme.text }]}>24</Text>
+              <Text style={[typography.heading2, { color: theme.text }]}>--</Text>
               <Text style={[typography.small, { color: theme.textSecondary }]}>Expenses</Text>
             </View>
             <View style={[glassCard, { flex: 1, alignItems: 'center', gap: spacing.xs }]}>
               <Feather name="check-square" size={22} color={theme.primary} />
-              <Text style={[typography.heading2, { color: theme.text }]}>8</Text>
+              <Text style={[typography.heading2, { color: theme.text }]}>--</Text>
               <Text style={[typography.small, { color: theme.textSecondary }]}>Tasks</Text>
             </View>
             <View style={[glassCard, { flex: 1, alignItems: 'center', gap: spacing.xs }]}>
               <Feather name="check-circle" size={22} color={theme.success} />
-              <Text style={[typography.heading2, { color: theme.text }]}>12</Text>
+              <Text style={[typography.heading2, { color: theme.text }]}>--</Text>
               <Text style={[typography.small, { color: theme.textSecondary }]}>Done</Text>
             </View>
           </View>
@@ -224,20 +355,13 @@ export function ProfileScreen() {
           {/* Family Members */}
           <View style={glassCard}>
             {sectionTitle('Family Members')}
-            {menuRow('Household', '🏠', () => navigation.navigate('Household'))}
+            {menuRow('Household', 'users', () => navigation.navigate('Household'))}
           </View>
 
           {/* Documents */}
           <View style={glassCard}>
             {sectionTitle('Documents')}
-            {menuRow('View Documents', '📄', () => navigation.navigate('Documents'))}
-            {menuRow('Upload New', '📤', () => navigation.navigate('Documents'))}
-          </View>
-
-          {/* Appliances */}
-          <View style={glassCard}>
-            {sectionTitle('Appliances')}
-            {menuRow('Manage Appliances', '🔧', () => toast.show({ message: 'Coming soon', type: 'info' }))}
+            {menuRow('View Documents', 'file-text', () => navigation.navigate('Documents'))}
           </View>
 
           {/* Language */}
@@ -279,7 +403,7 @@ export function ProfileScreen() {
                 paddingVertical: spacing.sm,
                 borderBottomWidth: 1, borderBottomColor: theme.border,
               }}>
-                <Text style={{ fontSize: 18, width: 28, textAlign: 'center' }}>🌙</Text>
+                <Feather name="moon" size={18} color={theme.textSecondary} style={{ width: 28 }} />
                 <Text style={[typography.body, { color: theme.text, flex: 1 }]}>Dark Mode</Text>
                 <TouchableOpacity onPress={toggle} style={{
                   width: 50, height: 28, borderRadius: 14,
@@ -297,7 +421,7 @@ export function ProfileScreen() {
                 paddingVertical: spacing.sm,
                 borderBottomWidth: 1, borderBottomColor: theme.border,
               }}>
-                <Text style={{ fontSize: 18, width: 28, textAlign: 'center' }}>🔔</Text>
+                <Feather name="bell" size={18} color={theme.textSecondary} style={{ width: 28 }} />
                 <Text style={[typography.body, { color: theme.text, flex: 1 }]}>Push Notifications</Text>
                 <Switch
                   value={pushEnabled}
@@ -311,7 +435,7 @@ export function ProfileScreen() {
                 paddingVertical: spacing.sm,
                 borderBottomWidth: 1, borderBottomColor: theme.border,
               }}>
-                <Text style={{ fontSize: 18, width: 28, textAlign: 'center' }}>⚠️</Text>
+                <Feather name="alert-triangle" size={18} color={theme.textSecondary} style={{ width: 28 }} />
                 <Text style={[typography.body, { color: theme.text, flex: 1 }]}>Alerts</Text>
                 <Switch
                   value={alertEnabled}
@@ -323,9 +447,8 @@ export function ProfileScreen() {
               <View style={{
                 flexDirection: 'row', alignItems: 'center', gap: spacing.md,
                 paddingVertical: spacing.sm,
-                borderBottomWidth: 1, borderBottomColor: theme.border,
               }}>
-                <Text style={{ fontSize: 18, width: 28, textAlign: 'center' }}>🔒</Text>
+                <Feather name="lock" size={18} color={theme.textSecondary} style={{ width: 28 }} />
                 <Text style={[typography.body, { color: theme.text, flex: 1 }]}>Biometric</Text>
                 <Switch
                   value={biometricEnabled}
@@ -333,30 +456,6 @@ export function ProfileScreen() {
                   trackColor={{ false: theme.border, true: theme.primary + '80' }}
                   thumbColor={biometricEnabled ? theme.primary : theme.textSecondary}
                 />
-              </View>
-              <View style={{
-                flexDirection: 'row', alignItems: 'center', gap: spacing.md,
-                paddingVertical: spacing.sm,
-              }}>
-                <Text style={{ fontSize: 18, width: 28, textAlign: 'center' }}>💰</Text>
-                <Text style={[typography.body, { color: theme.text, flex: 1 }]}>Monthly Budget</Text>
-                <TextInput
-                  style={[typography.bodyBold, {
-                    color: theme.primary,
-                    backgroundColor: theme.surface,
-                    borderRadius: borderRadius.md,
-                    paddingHorizontal: spacing.sm,
-                    paddingVertical: 2,
-                    minWidth: 80,
-                    textAlign: 'right',
-                  }]}
-                  value={budgetText}
-                  onChangeText={setBudgetText}
-                  keyboardType="numeric"
-                  onBlur={saveBudget}
-                  returnKeyType="done"
-                />
-                {savingBudget && <ActivityIndicator size="small" color={theme.primary} />}
               </View>
             </View>
           </View>

@@ -12,7 +12,9 @@ export const documentController = {
 
   create: asyncHandler(async (req: AuthRequest, res: Response) => {
     const { title, category } = req.body;
-    const doc = await documentService.create(req.user!.userId, { title, category });
+    const file = req.file as any;
+    const fileUrl = file?.path || file?.location || '';
+    const doc = await documentService.create(req.user!.userId, { title, category, fileUrl });
     sendCreated(res, doc, 'Document created');
   }),
 

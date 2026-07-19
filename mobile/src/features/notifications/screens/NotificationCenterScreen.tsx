@@ -2,27 +2,27 @@ import { View, Text, FlatList, TouchableOpacity, RefreshControl } from 'react-na
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { useThemeStore } from '../../../store';
-import { colors, typography, spacing } from '../../../theme';
+import { colors, typography, spacing, borderRadius } from '../../../theme';
+import { Feather } from '@expo/vector-icons';
 import { useNotifications, useUnreadCount, useMarkAsRead, useMarkAllAsRead } from '../hooks/useNotifications';
 import type { Notification, RootStackParamList } from '../../../types';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { Feather } from '@expo/vector-icons';
 
-const typeIcons: Record<string, string> = {
-  BILL_REMINDER: '💰',
-  BILL_OVERDUE: '⚠️',
-  EXPENSE_SHARED: '💳',
-  TASK_ASSIGNED: '📋',
-  TASK_COMPLETED: '✅',
-  GROCERY_UPDATED: '🛒',
-  MEMBER_JOINED: '👋',
-  BUDGET_ALERT: '📊',
-  WARRANTY_EXPIRY: '🔧',
-  MAINTENANCE_REMINDER: '🔨',
-  SUBSCRIPTION_RENEWAL: '🔄',
-  AI_INSIGHT: '🤖',
-  DIGEST: '📬',
-  SYSTEM: '🔔',
+const typeIcons: Record<string, keyof typeof Feather.glyphMap> = {
+  BILL_REMINDER: 'file-text',
+  BILL_OVERDUE: 'alert-triangle',
+  EXPENSE_SHARED: 'credit-card',
+  TASK_ASSIGNED: 'clipboard',
+  TASK_COMPLETED: 'check-circle',
+  GROCERY_UPDATED: 'shopping-cart',
+  MEMBER_JOINED: 'user-plus',
+  BUDGET_ALERT: 'bar-chart-2',
+  WARRANTY_EXPIRY: 'tool',
+  MAINTENANCE_REMINDER: 'settings',
+  SUBSCRIPTION_RENEWAL: 'refresh-cw',
+  AI_INSIGHT: 'cpu',
+  DIGEST: 'mail',
+  SYSTEM: 'bell',
 };
 
 function getTimeAgo(dateStr: string): string {
@@ -91,7 +91,7 @@ export function NotificationCenterScreen() {
         backgroundColor: theme.secondary,
         alignItems: 'center', justifyContent: 'center',
       }}>
-        <Text style={{ fontSize: 18 }}>{typeIcons[item.type] ?? '🔔'}</Text>
+        <Feather name={typeIcons[item.type] ?? 'bell'} size={18} color={theme.primary} />
       </View>
       <View style={{ flex: 1, gap: 2 }}>
         <Text style={[typography.bodyBold, { color: theme.text }]} numberOfLines={1}>
@@ -118,7 +118,7 @@ export function NotificationCenterScreen() {
         <TouchableOpacity onPress={() => navigation.goBack()}>
           <Feather name="arrow-left" size={24} color={theme.text} />
         </TouchableOpacity>
-        <Text style={[typography.heading2, { color: theme.text }]}>Notifications</Text>
+        <Text style={[typography.heading1, { color: theme.text }]}>Notifications</Text>
       </View>
       {hasUnread && (
         <TouchableOpacity onPress={() => markAllAsRead.mutate()}>
@@ -133,7 +133,7 @@ export function NotificationCenterScreen() {
       flex: 1, alignItems: 'center', justifyContent: 'center',
       paddingTop: spacing.xxxxl * 2,
     }}>
-      <Text style={{ fontSize: 48, marginBottom: spacing.lg }}>🔔</Text>
+      <Feather name="bell" size={48} color={theme.textSecondary} style={{ marginBottom: spacing.lg }} />
       <Text style={[typography.body, { color: theme.textSecondary }]}>No notifications yet</Text>
     </View>
   );

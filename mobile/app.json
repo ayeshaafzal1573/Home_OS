@@ -31,7 +31,13 @@
       "expo-font",
       "expo-asset",
       "expo-notifications",
-      "@react-native-community/datetimepicker"
+      "@react-native-community/datetimepicker",
+      [
+        "@react-native-firebase/app",
+        {
+          "googleServicesFile": "./ios/GoogleService-Info.plist"
+        }
+      ]
     ]
   }
 }

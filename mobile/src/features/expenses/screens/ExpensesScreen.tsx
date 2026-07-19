@@ -3,16 +3,47 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useState } from 'react';
 import { useThemeStore } from '../../../store';
 import { colors, typography, spacing, borderRadius } from '../../../theme';
-import { Card, Button, Input, BottomSheet, EmptyState, Loader, useToast, DatePickerInput } from '../../../components';
+import { Card, Button, Input, BottomSheet, EmptyState, SkeletonLoader, useToast, DatePickerInput } from '../../../components';
 import { useExpenses, useExpenseCategories, useCreateExpense, useDeleteExpense } from '../hooks/useExpenses';
 import { useAuthStore } from '../../../store';
+
+function ExpensesSkeleton({ theme }: { theme: any }) {
+  return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: theme.background }} edges={['top']}>
+      <View style={{ padding: spacing.xl, paddingBottom: spacing.sm }}>
+        <SkeletonLoader width={140} height={28} />
+        <View style={{ marginTop: spacing.xs }}>
+          <SkeletonLoader width={100} height={16} />
+        </View>
+      </View>
+      <View style={{ padding: spacing.xl, paddingTop: 0, gap: spacing.md }}>
+        {[1, 2, 3, 4].map((i) => (
+          <View key={i} style={{
+            backgroundColor: theme.surface,
+            borderRadius: borderRadius.lg,
+            padding: spacing.lg,
+            gap: spacing.sm,
+          }}>
+            <SkeletonLoader width="70%" height={18} />
+            <SkeletonLoader width="50%" height={14} />
+            <SkeletonLoader width="40%" height={14} />
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+              <SkeletonLoader width={60} height={18} />
+              <SkeletonLoader width={40} height={14} />
+            </View>
+          </View>
+        ))}
+      </View>
+    </SafeAreaView>
+  );
+}
 
 export function ExpensesScreen() {
   const scheme = useThemeStore((s) => s.scheme);
   const theme = colors[scheme];
   const user = useAuthStore((s) => s.user);
   const toast = useToast();
-  const { data, isLoading, refetch, isRefetching } = useExpenses();
+  const { data, isLoading, refetch, isRefetching, isError } = useExpenses();
   const { data: categories } = useExpenseCategories();
   const createMutation = useCreateExpense();
   const deleteMutation = useDeleteExpense();
@@ -40,7 +71,7 @@ export function ExpensesScreen() {
     }
   };
 
-  if (isLoading) return <Loader />;
+  if (isLoading) return <ExpensesSkeleton theme={theme} />;
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: theme.background }} edges={['top']}>
@@ -71,7 +102,7 @@ export function ExpensesScreen() {
               </View>
               <View style={{ alignItems: 'flex-end', gap: spacing.xs }}>
                 <Text style={[typography.bodyBold, { color: theme.error }]}>
-                  -${Number(item.amount).toFixed(2)}
+                  Rs. {Number(item.amount).toFixed(2)}
                 </Text>
                 <TouchableOpacity onPress={() => deleteMutation.mutate(item.id)}>
                   <Text style={[typography.small, { color: theme.error }]}>Delete</Text>

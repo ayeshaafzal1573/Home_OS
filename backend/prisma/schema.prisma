@@ -63,6 +63,7 @@ model User {
   notifications     Notification[]
   notificationPrefs NotificationPreference[]
   sentInvitations   Invitation[]          @relation("SentInvitations")
+  devices           UserDevice[]
 
   @@map("users")
 }
@@ -348,4 +349,28 @@ model NotificationPreference {
 
   @@unique([userId, type])
   @@map("notification_preferences")
+}
+
+// ─────────────────────────────────────────────
+// USER DEVICES (FCM)
+// ─────────────────────────────────────────────
+
+enum DevicePlatform {
+  android
+  ios
+}
+
+model UserDevice {
+  id         String         @id @default(uuid())
+  userId     String
+  fcmToken   String         @unique
+  platform   DevicePlatform
+  createdAt  DateTime       @default(now())
+  updatedAt  DateTime       @updatedAt
+  lastSeenAt DateTime       @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("user_devices")
 }

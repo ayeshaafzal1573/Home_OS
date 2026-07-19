@@ -2,9 +2,9 @@ import { View, Text, ScrollView, RefreshControl, TouchableOpacity } from 'react-
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { useThemeStore, useAuthStore } from '../../../store';
-import { colors, typography, spacing } from '../../../theme';
+import { colors, typography, spacing, borderRadius } from '../../../theme';
 import { Feather } from '@expo/vector-icons';
-import { Loader } from '../../../components';
+import { SkeletonLoader } from '../../../components';
 import { BudgetCard } from '../../dashboard/components/BudgetCard';
 import { StatCards } from '../../dashboard/components/StatCards';
 import { PieChart } from '../../dashboard/components/PieChart';
@@ -24,6 +24,35 @@ function getGreeting(): string {
   return 'Good Evening';
 }
 
+function HomeSkeleton({ theme }: { theme: any }) {
+  return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: theme.background }} edges={['top']}>
+      <View style={{ padding: spacing.xl, gap: spacing.xxl }}>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+          <View style={{ gap: spacing.xs }}>
+            <SkeletonLoader width={100} height={16} />
+            <SkeletonLoader width={160} height={28} />
+          </View>
+          <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+            <SkeletonLoader width={44} height={44} circle />
+            <SkeletonLoader width={44} height={44} circle />
+          </View>
+        </View>
+        <SkeletonLoader width="100%" height={120} />
+        <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+          <SkeletonLoader width="33%" height={80} />
+          <SkeletonLoader width="33%" height={80} />
+          <SkeletonLoader width="33%" height={80} />
+        </View>
+        <SkeletonLoader width="100%" height={160} />
+        <SkeletonLoader width="100%" height={56} />
+        <SkeletonLoader width="100%" height={56} />
+        <SkeletonLoader width="100%" height={56} />
+      </View>
+    </SafeAreaView>
+  );
+}
+
 export function HomeScreen() {
   const scheme = useThemeStore((s) => s.scheme);
   const theme = colors[scheme];
@@ -32,7 +61,7 @@ export function HomeScreen() {
   const { data, isLoading, refetch, isRefetching } = useHome();
   const { data: unreadCount } = useUnreadCount();
 
-  if (isLoading) return <Loader />;
+  if (isLoading) return <HomeSkeleton theme={theme} />;
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: theme.background }} edges={['top']}>

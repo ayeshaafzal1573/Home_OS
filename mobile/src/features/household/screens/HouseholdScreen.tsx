@@ -5,8 +5,35 @@ import { useNavigation } from '@react-navigation/native';
 import { useThemeStore } from '../../../store';
 import { colors, typography, spacing, borderRadius } from '../../../theme';
 import { Feather } from '@expo/vector-icons';
-import { Card, Button, Input, BottomSheet, Loader, EmptyState, useToast } from '../../../components';
+import { Card, Button, Input, BottomSheet, SkeletonLoader, EmptyState, useToast } from '../../../components';
 import { useHousehold, useCreateHousehold, useInviteMember, useRemoveMember } from '../hooks/useHousehold';
+
+function HouseholdSkeleton({ theme }: { theme: any }) {
+  return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: theme.background }} edges={['top']}>
+      <View style={{ padding: spacing.xl, gap: spacing.md }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+          <SkeletonLoader width={24} height={24} />
+          <SkeletonLoader width={140} height={28} />
+        </View>
+        <SkeletonLoader width={100} height={14} />
+        {[1, 2, 3].map((i) => (
+          <View key={i} style={{
+            backgroundColor: theme.surface, borderRadius: borderRadius.lg,
+            padding: spacing.lg, flexDirection: 'row', alignItems: 'center', gap: spacing.md,
+          }}>
+            <SkeletonLoader width={44} height={44} circle />
+            <View style={{ flex: 1, gap: spacing.xs }}>
+              <SkeletonLoader width="60%" height={16} />
+              <SkeletonLoader width="40%" height={12} />
+            </View>
+            <SkeletonLoader width={60} height={20} />
+          </View>
+        ))}
+      </View>
+    </SafeAreaView>
+  );
+}
 
 export function HouseholdScreen() {
   const scheme = useThemeStore((s) => s.scheme);
@@ -48,7 +75,7 @@ export function HouseholdScreen() {
 
   const navigation = useNavigation();
 
-  if (isLoading) return <Loader />;
+  if (isLoading) return <HouseholdSkeleton theme={theme} />;
 
   if (!household) {
     return (
@@ -76,7 +103,7 @@ export function HouseholdScreen() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: theme.background }} edges={['top']}>
       <View style={{ padding: spacing.xl, paddingBottom: spacing.sm }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginBottom: spacing.sm }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
           <TouchableOpacity onPress={() => navigation.goBack()}>
             <Feather name="arrow-left" size={24} color={theme.text} />
           </TouchableOpacity>

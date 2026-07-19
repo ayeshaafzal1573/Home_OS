@@ -25,7 +25,7 @@ export function StatCards({ income, spent, saved }: StatCardsProps) {
   const stats = [
     {
       label: 'Income',
-      value: `Rs: ${income.toLocaleString()}`,
+      value: `Rs. ${income.toLocaleString()}`,
       icon: 'arrow-down-left' as const,
 
       color: theme.success,
@@ -35,7 +35,7 @@ export function StatCards({ income, spent, saved }: StatCardsProps) {
     },
     {
       label: 'Spent',
-      value: `Rs: ${spent.toLocaleString()}`,
+      value: `Rs. ${spent.toLocaleString()}`,
       icon: 'arrow-up-right' as const,
       color: theme.warning,
       gradient: isDark
@@ -44,7 +44,7 @@ export function StatCards({ income, spent, saved }: StatCardsProps) {
     },
     {
       label: 'Saved',
-      value: `Rs: ${saved.toLocaleString()}`,
+      value: `Rs. ${saved.toLocaleString()}`,
       icon: 'trending-up' as const,
       color: theme.primary,
       gradient: isDark

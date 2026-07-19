@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useState } from 'react';
 import { useThemeStore, useAuthStore } from '../../../store';
 import { colors, typography, spacing, borderRadius } from '../../../theme';
-import { Card, Button, Input, BottomSheet, EmptyState, Loader, useToast, DatePickerInput } from '../../../components';
+import { Card, Button, Input, BottomSheet, EmptyState, SkeletonLoader, useToast, DatePickerInput } from '../../../components';
 import { useTasks, useCreateTask, useUpdateTask, useDeleteTask } from '../hooks/useTasks';
 
 const statusColors: Record<string, string> = {
@@ -93,6 +93,41 @@ function TaskItem({ item, index, onStatusChange, onDelete, theme }: any) {
   );
 }
 
+function TasksSkeleton({ theme }: { theme: any }) {
+  return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: theme.background }} edges={['top']}>
+      <View style={{ padding: spacing.xl, paddingBottom: spacing.sm }}>
+        <SkeletonLoader width={100} height={28} />
+        <View style={{ marginTop: spacing.xs }}>
+          <SkeletonLoader width={200} height={16} />
+        </View>
+      </View>
+      <View style={{ padding: spacing.xl, paddingTop: 0, gap: spacing.md }}>
+        {[1, 2, 3, 4].map((i) => (
+          <View key={i} style={{
+            backgroundColor: theme.surface,
+            borderRadius: borderRadius.lg,
+            padding: spacing.lg,
+            flexDirection: 'row',
+            gap: spacing.md,
+          }}>
+            <SkeletonLoader width={24} height={24} circle />
+            <View style={{ flex: 1, gap: spacing.xs }}>
+              <SkeletonLoader width="80%" height={18} />
+              <SkeletonLoader width="60%" height={14} />
+              <SkeletonLoader width="40%" height={12} />
+            </View>
+            <View style={{ gap: spacing.xs, alignItems: 'flex-end' }}>
+              <SkeletonLoader width={70} height={20} />
+              <SkeletonLoader width={40} height={12} />
+            </View>
+          </View>
+        ))}
+      </View>
+    </SafeAreaView>
+  );
+}
+
 export function TasksScreen() {
   const scheme = useThemeStore((s) => s.scheme);
   const theme = colors[scheme];
@@ -130,7 +165,7 @@ export function TasksScreen() {
     updateMutation.mutate({ id, data: { status: next[currentStatus] } });
   };
 
-  if (isLoading) return <Loader />;
+  if (isLoading) return <TasksSkeleton theme={theme} />;
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: theme.background }} edges={['top']}>

@@ -34,7 +34,7 @@ export const billService = {
     await notificationService.notifyHousehold(
       householdId, 'BILL_REMINDER',
       `New Bill: ${data.billType}`,
-      `${data.billType} bill of $${Number(data.amount).toFixed(2)} added, due ${new Date(data.dueDate).toLocaleDateString()}`,
+      `${data.billType} bill of Rs. ${Number(data.amount).toFixed(2)} added, due ${new Date(data.dueDate).toLocaleDateString()}`,
       { screen: 'Bills', params: { billId: bill.id } },
     );
 
@@ -63,7 +63,7 @@ export const billService = {
     await notificationService.notifyHousehold(
       householdId, 'BILL_REMINDER',
       `Bill Paid: ${bill.billType}`,
-      `${bill.billType} bill of $${Number(bill.amount).toFixed(2)} has been marked as paid`,
+      `${bill.billType} bill of Rs. ${Number(bill.amount).toFixed(2)} has been marked as paid`,
       { screen: 'Bills', params: { billId: id } },
     );
 

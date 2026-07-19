@@ -3,8 +3,40 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useState } from 'react';
 import { useThemeStore } from '../../../store';
 import { colors, typography, spacing, borderRadius } from '../../../theme';
-import { Card, Button, Input, BottomSheet, EmptyState, Loader, useToast } from '../../../components';
+import { Card, Button, Input, BottomSheet, EmptyState, SkeletonLoader, useToast } from '../../../components';
 import { useGroceryLists, useCreateGroceryList, useDeleteGroceryList, useAddGroceryItem, useToggleGroceryItem, useDeleteGroceryItem } from '../hooks/useGrocery';
+
+function GrocerySkeleton({ theme }: { theme: any }) {
+  return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: theme.background }} edges={['top']}>
+      <View style={{ padding: spacing.xl, paddingBottom: spacing.sm }}>
+        <SkeletonLoader width={120} height={28} />
+        <View style={{ marginTop: spacing.xs }}>
+          <SkeletonLoader width={200} height={16} />
+        </View>
+      </View>
+      <View style={{ padding: spacing.xl, paddingTop: 0, gap: spacing.md }}>
+        {[1, 2, 3].map((i) => (
+          <View key={i} style={{
+            backgroundColor: theme.surface,
+            borderRadius: borderRadius.lg,
+            padding: spacing.lg,
+            gap: spacing.sm,
+          }}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+              <SkeletonLoader width="50%" height={18} />
+              <SkeletonLoader width={60} height={24} />
+            </View>
+            <SkeletonLoader width="30%" height={14} />
+            <SkeletonLoader width="100%" height={4} />
+            <SkeletonLoader width="100%" height={14} />
+            <SkeletonLoader width="80%" height={14} />
+          </View>
+        ))}
+      </View>
+    </SafeAreaView>
+  );
+}
 
 export function GroceryScreen() {
   const scheme = useThemeStore((s) => s.scheme);
@@ -48,7 +80,7 @@ export function GroceryScreen() {
     }
   };
 
-  if (isLoading) return <Loader />;
+  if (isLoading) return <GrocerySkeleton theme={theme} />;
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: theme.background }} edges={['top']}>

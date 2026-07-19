@@ -41,7 +41,7 @@ export function RecentExpenses({ expenses }: RecentExpensesProps) {
               </Text>
             </View>
             <Text style={[typography.bodyBold, { color: theme.text }]}>
-              ${Number(expense.amount).toFixed(2)}
+              Rs. {Number(expense.amount).toFixed(2)}
             </Text>
           </Card>
         ))}

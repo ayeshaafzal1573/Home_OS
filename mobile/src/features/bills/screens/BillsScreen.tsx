@@ -3,9 +3,39 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useState } from 'react';
 import { useThemeStore } from '../../../store';
 import { colors, typography, spacing, borderRadius } from '../../../theme';
-import { Card, Button, Input, BottomSheet, EmptyState, Loader, useToast, DatePickerInput } from '../../../components';
+import { Card, Button, Input, BottomSheet, EmptyState, SkeletonLoader, useToast, DatePickerInput } from '../../../components';
 import { useBills, useCreateBill, useMarkBillPaid, useDeleteBill } from '../hooks/useBills';
 import { BILL_TYPES } from '../../../constants';
+
+function BillsSkeleton({ theme }: { theme: any }) {
+  return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: theme.background }} edges={['top']}>
+      <View style={{ padding: spacing.xl, paddingBottom: spacing.sm }}>
+        <SkeletonLoader width={80} height={28} />
+        <View style={{ marginTop: spacing.xs }}>
+          <SkeletonLoader width={180} height={16} />
+        </View>
+      </View>
+      <View style={{ padding: spacing.xl, paddingTop: 0, gap: spacing.md }}>
+        {[1, 2, 3].map((i) => (
+          <View key={i} style={{
+            backgroundColor: theme.surface,
+            borderRadius: borderRadius.lg,
+            padding: spacing.lg,
+            gap: spacing.sm,
+          }}>
+            <SkeletonLoader width="60%" height={18} />
+            <SkeletonLoader width="40%" height={14} />
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+              <SkeletonLoader width={50} height={20} />
+              <SkeletonLoader width={70} height={28} />
+            </View>
+          </View>
+        ))}
+      </View>
+    </SafeAreaView>
+  );
+}
 
 export function BillsScreen() {
   const scheme = useThemeStore((s) => s.scheme);
@@ -45,7 +75,7 @@ export function BillsScreen() {
     }
   };
 
-  if (isLoading) return <Loader />;
+  if (isLoading) return <BillsSkeleton theme={theme} />;
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: theme.background }} edges={['top']}>
@@ -85,7 +115,7 @@ export function BillsScreen() {
               </View>
               <View style={{ alignItems: 'flex-end', gap: spacing.sm }}>
                 <Text style={[typography.bodyBold, { color: theme.text }]}>
-                  ${Number(item.amount).toFixed(2)}
+                  Rs. ${Number(item.amount).toFixed(2)}
                 </Text>
                 {item.status !== 'PAID' && (
                   <TouchableOpacity

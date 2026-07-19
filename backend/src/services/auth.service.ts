@@ -5,6 +5,7 @@ import { signAccessToken, signRefreshToken, verifyRefreshToken } from '../utils/
 import { ConflictError, UnauthorizedError, NotFoundError, AppError } from '../utils/errors';
 import { env } from '../config/env';
 import { emailService } from './email.service';
+import { prisma } from '../config/prisma';
 
 export const authService = {
   register: async (name: string, email: string, password: string) => {
@@ -13,6 +14,34 @@ export const authService = {
 
     const hashedPassword = await bcrypt.hash(password, 12);
     const user = await userRepository.create({ name, email, password: hashedPassword });
+
+    // Auto-create household and membership
+    const household = await prisma.household.create({
+      data: {
+        name: `${name}'s Home`,
+        ownerId: user.id,
+        members: {
+          create: { userId: user.id, role: 'OWNER' },
+        },
+      },
+    });
+
+    // Seed default expense categories
+    const defaultCategories = [
+      { name: 'Electricity', icon: '⚡', isDefault: true },
+      { name: 'Gas', icon: '🔥', isDefault: true },
+      { name: 'Internet', icon: '🌐', isDefault: true },
+      { name: 'Water', icon: '💧', isDefault: true },
+      { name: 'Groceries', icon: '🛒', isDefault: true },
+      { name: 'Medical', icon: '🏥', isDefault: true },
+      { name: 'Education', icon: '📚', isDefault: true },
+      { name: 'Transport', icon: '🚗', isDefault: true },
+      { name: 'Entertainment', icon: '🎬', isDefault: true },
+      { name: 'Maintenance', icon: '🔧', isDefault: true },
+    ];
+    await prisma.expenseCategory.createMany({
+      data: defaultCategories.map((c) => ({ ...c, householdId: household.id })),
+    });
 
     const payload = { userId: user.id, email: user.email };
     const accessToken = signAccessToken(payload);

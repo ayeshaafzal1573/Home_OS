@@ -42,7 +42,7 @@ export const expenseService = {
     if (data.paidById !== createdById) {
       await notificationService.notifyUser(
         householdId, data.paidById, 'EXPENSE_SHARED',
-        `Expense Added: $${Number(data.amount).toFixed(2)}`,
+        `Expense Added: Rs. ${Number(data.amount).toFixed(2)}`,
         `${data.description} - added by someone in the household`,
         { screen: 'Expenses', params: { expenseId: expense.id } },
       );

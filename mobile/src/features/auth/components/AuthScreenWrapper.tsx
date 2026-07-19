@@ -36,7 +36,7 @@ export function AuthScreenWrapper({ title, subtitle, children, showBack, onBack,
     <SafeAreaView style={{ flex: 1, backgroundColor: theme.background }} edges={['top']}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
         <Animated.View style={{ flex: 1, opacity: fadeAnim, transform: [{ translateY: slideAnim }] }}>
-          <View style={{ flex: 1, paddingHorizontal: spacing.xxl }}>
+          <View style={{ flex: 1, paddingHorizontal: spacing.xl }}>
             {showBack && (
               <TouchableOpacity
                 onPress={onBack}
@@ -55,7 +55,7 @@ export function AuthScreenWrapper({ title, subtitle, children, showBack, onBack,
 
             <View style={{ flex: 1, justifyContent: 'center' }}>
               <View style={{
-                alignItems: 'center', marginBottom: spacing.xxxl,
+                alignItems: 'center', marginBottom: spacing.xl,
               }}>
                 {showLogo && (
                   <View style={{
@@ -80,8 +80,8 @@ export function AuthScreenWrapper({ title, subtitle, children, showBack, onBack,
 
               <View style={{
                 backgroundColor: isDark ? 'rgba(255,255,255,0.05)' : 'rgba(255,255,255,0.7)',
-                borderRadius: 24,
-                padding: spacing.xxl,
+                borderRadius: 20,
+                padding: spacing.xl,
                 borderWidth: 1,
                 borderColor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.8)',
                 shadowColor: isDark ? '#000' : theme.primary,

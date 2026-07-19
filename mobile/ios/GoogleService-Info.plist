@@ -9,7 +9,7 @@
 	<key>PLIST_VERSION</key>
 	<string>1</string>
 	<key>BUNDLE_ID</key>
-	<string>homeos</string>
+	<string>app.homeos</string>
 	<key>PROJECT_ID</key>
 	<string>home-os-b7aea</string>
 	<key>STORAGE_BUCKET</key>

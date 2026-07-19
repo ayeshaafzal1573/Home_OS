@@ -59,18 +59,18 @@ export const authController = {
   }),
 
   updateProfile: asyncHandler(async (req: AuthRequest, res: Response) => {
-    const { name, email, phone, houseNo } = req.body;
-    const user = await authService.updateProfile(req.user!.userId, { name, email, phone, houseNo });
+    const { name, email, phone, houseNo, monthlyBudget } = req.body;
+    const user = await authService.updateProfile(req.user!.userId, { name, email, phone, houseNo, monthlyBudget });
     sendSuccess(res, user, 'Profile updated');
   }),
 
   uploadAvatar: asyncHandler(async (req: AuthRequest, res: Response) => {
-    const file = req.file;
+    const file = req.file as any;
     if (!file) {
       return res.status(400).json({ message: 'No file uploaded' });
     }
-    const avatar = `/uploads/${file.filename}`;
-    const user = await authService.updateProfile(req.user!.userId, { avatar });
+    const avatarUrl = file.path || file.location || `/uploads/${file.filename}`;
+    const user = await authService.updateProfile(req.user!.userId, { avatar: avatarUrl });
     sendSuccess(res, user, 'Avatar updated');
   }),
 };

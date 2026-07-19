@@ -136,7 +136,7 @@ export function BudgetCard({
                 },
               ]}
             >
-              ${budgetUsed.toLocaleString()}
+              Rs. {budgetUsed.toLocaleString()}
             </Text>
             <Text
               style={[
@@ -144,7 +144,7 @@ export function BudgetCard({
                 { color: isDark ? 'rgba(255,255,255,0.55)' : 'rgba(255,255,255,0.75)' },
               ]}
             >
-              of ${totalBudget.toLocaleString()}
+              of Rs. {totalBudget.toLocaleString()}
             </Text>
           </View>
 
@@ -156,7 +156,7 @@ export function BudgetCard({
             }}
           >
             <Text style={[typography.bodyBold, { color: '#FFFFFF' }]}>
-              ${budgetRemaining.toLocaleString()} left
+              Rs. {budgetRemaining.toLocaleString()} left
             </Text>
 
             {/* Small pill badge, common on premium iOS cards */}

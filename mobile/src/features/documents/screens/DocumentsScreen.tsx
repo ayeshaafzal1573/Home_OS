@@ -2,10 +2,11 @@ import { View, Text, FlatList, RefreshControl, TouchableOpacity, Alert, TextInpu
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { useState } from 'react';
+import * as DocumentPicker from 'expo-document-picker';
 import { useThemeStore } from '../../../store';
 import { colors, typography, spacing, borderRadius } from '../../../theme';
 import { Feather } from '@expo/vector-icons';
-import { EmptyState, useToast } from '../../../components';
+import { EmptyState, SkeletonLoader, useToast } from '../../../components';
 import { useDocuments, useCreateDocument, useDeleteDocument } from '../hooks/useDocuments';
 
 const CATEGORIES = ['Bill', 'Receipt', 'Contract', 'Medical', 'ID', 'Other'];
@@ -25,6 +26,23 @@ export function DocumentsScreen() {
   const [title, setTitle] = useState('');
   const [category, setCategory] = useState('Other');
   const [creating, setCreating] = useState(false);
+  const [selectedFile, setSelectedFile] = useState<{ uri: string; name: string } | null>(null);
+
+  const pickFile = async () => {
+    try {
+      const result = await DocumentPicker.getDocumentAsync({
+        type: '*/*',
+        copyToCacheDirectory: true,
+      });
+      if (!result.canceled && result.assets[0]) {
+        const file = result.assets[0];
+        setSelectedFile({ uri: file.uri, name: file.name });
+        if (!title.trim()) setTitle(file.name.replace(/\.[^/.]+$/, ''));
+      }
+    } catch {
+      toast.show({ message: 'Failed to pick file', type: 'error' });
+    }
+  };
 
   const glassCard = {
     backgroundColor: isDark ? 'rgba(255,255,255,0.05)' : 'rgba(255,255,255,0.7)',
@@ -41,10 +59,16 @@ export function DocumentsScreen() {
     }
     setCreating(true);
     try {
-      await createDoc.mutateAsync({ title: title.trim(), category });
+      await createDoc.mutateAsync({
+        title: title.trim(),
+        category,
+        fileUri: selectedFile?.uri,
+        fileName: selectedFile?.name,
+      });
       toast.show({ message: 'Document created', type: 'success' });
       setTitle('');
       setCategory('Other');
+      setSelectedFile(null);
       setShowCreate(false);
     } catch {
       toast.show({ message: 'Failed to create document', type: 'error' });
@@ -104,6 +128,30 @@ export function DocumentsScreen() {
                 fontSize: 16,
               }}
             />
+            <TouchableOpacity
+              onPress={pickFile}
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: spacing.sm,
+                backgroundColor: theme.surface,
+                borderRadius: borderRadius.md,
+                padding: spacing.md,
+                borderWidth: 1,
+                borderStyle: 'dashed',
+                borderColor: theme.primary + '60',
+              }}
+            >
+              <Feather name={selectedFile ? 'file' : 'upload'} size={18} color={theme.primary} />
+              <Text style={[typography.caption, { color: selectedFile ? theme.text : theme.textSecondary, flex: 1 }]}>
+                {selectedFile ? selectedFile.name : 'Tap to attach a file (optional)'}
+              </Text>
+              {selectedFile && (
+                <TouchableOpacity onPress={() => setSelectedFile(null)}>
+                  <Feather name="x" size={16} color={theme.error} />
+                </TouchableOpacity>
+              )}
+            </TouchableOpacity>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
               {CATEGORIES.map((cat) => (
                 <TouchableOpacity
@@ -152,7 +200,23 @@ export function DocumentsScreen() {
         contentContainerStyle={{ padding: spacing.xl, paddingTop: 0, paddingBottom: spacing.xxxxl * 2, gap: spacing.sm }}
         showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={refetch} />}
-        ListEmptyComponent={!isLoading ? <EmptyState title="No Documents" message="Tap + to add one" /> : null}
+        ListEmptyComponent={
+          isLoading ? (
+            <View style={{ gap: spacing.sm }}>
+              {[1, 2, 3].map((i) => (
+                <View key={i} style={[glassCard, { flexDirection: 'row', alignItems: 'center', gap: spacing.md }]}>
+                  <SkeletonLoader width={40} height={40} />
+                  <View style={{ flex: 1, gap: spacing.xs }}>
+                    <SkeletonLoader width="70%" height={16} />
+                    <SkeletonLoader width="40%" height={12} />
+                  </View>
+                </View>
+              ))}
+            </View>
+          ) : (
+            <EmptyState title="No Documents" subtitle="Tap + to add one" />
+          )
+        }
         renderItem={({ item }) => (
           <View style={[glassCard, { flexDirection: 'row', alignItems: 'center', gap: spacing.md }]}>
             <View style={{
