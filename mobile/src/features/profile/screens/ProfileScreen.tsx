@@ -252,7 +252,7 @@ export function ProfileScreen() {
                   alignItems: 'center', justifyContent: 'center',
                   marginRight: spacing.sm,
                 }}>
-                  <Feather name="wallet" size={16} color="#fff" />
+                  <Feather name="credit-card" size={16} color="#fff" />
                 </View>
                 <Text style={[typography.bodyBold, { color: '#fff', flex: 1 }]}>
                   Monthly Budget

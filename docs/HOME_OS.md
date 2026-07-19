@@ -428,9 +428,10 @@ PostgreSQL
 
 Runs periodically via cron/scheduler:
 
-1. **checkUpcomingBills()**: Finds PENDING bills due within 3 days, sends BILL_REMINDER or BILL_OVERDUE
-2. **checkWarrantyExpiry()**: Finds appliances with warranty expiring within 30 days, sends WARRANTY_EXPIRY
-3. **checkOverdueTasks()**: Finds non-DONE tasks past due date, sends TASK_ASSIGNED to assignee or household
+1. **checkUpcomingBills()**: Finds PENDING bills due within 7 days, sends tiered reminders (7-day, 3-day, 1-day). Also marks overdue bills and sends BILL_OVERDUE. Prevents duplicate notifications.
+2. **checkBudgetAlerts()**: Compares each member's monthly spending vs their `monthlyBudget`. Sends BUDGET_ALERT when exceeded (per-member and household-wide). Prevents daily duplicates.
+3. **checkWarrantyExpiry()**: Finds appliances with warranty expiring within 30 days, sends WARRANTY_EXPIRY. Prevents weekly duplicates.
+4. **checkOverdueTasks()**: Finds non-DONE tasks past due date, sends TASK_ASSIGNED to assignee or household. Prevents duplicates every 2 days.
 
 ### Notification Delivery
 
@@ -598,19 +599,119 @@ PATCH  /api/notifications/read-all    - Mark all as read
 ## Deployment
 
 ### Development
-```
-Mobile: expo start (Expo Go)
-Backend: node server.ts (localhost:5000)
-Database: Local PostgreSQL
+
+```bash
+# Mobile (Expo Go)
+cd mobile
+npm install
+npx expo start
+
+# Backend
+cd backend
+npm install
+npx prisma migrate dev
+npm run dev
+
+# Database (local PostgreSQL)
+createdb homeos
 ```
 
-### Production
+### Production Build Commands
+
+#### Prerequisites
+```bash
+# Install EAS CLI globally
+npm install -g eas-cli
+
+# Login to Expo account
+eas login
+
+# Initialize EAS (first time only)
+cd mobile
+eas build:configure
 ```
-Mobile: EAS Build (iOS/Android)
-Backend: Render
-Database: Supabase PostgreSQL
-Storage: Cloudinary (images, documents)
-Notifications: Firebase Cloud Messaging
+
+#### iOS Build
+```bash
+cd mobile
+
+# Development build (for testing on physical device)
+eas build --platform ios --profile development
+
+# Preview build (internal testing)
+eas build --platform ios --profile preview
+
+# Production build (App Store)
+eas build --platform ios --profile production
+
+# Local build (requires Xcode, no Expo account needed)
+npx expo run:ios
+```
+
+#### Android Build
+```bash
+cd mobile
+
+# Development build (for testing on physical device)
+eas build --platform android --profile development
+
+# Preview build (APK for internal testing)
+eas build --platform android --profile preview
+
+# Production build (Play Store)
+eas build --platform android --profile production
+
+# Local build (requires Android SDK)
+npx expo run:android
+```
+
+#### Both Platforms
+```bash
+cd mobile
+
+# Build for both iOS and Android
+eas build --platform all --profile production
+```
+
+### EAS Build Profiles
+
+Create `mobile/eas.json`:
+```json
+{
+  "cli": { "version": ">= 3.0.0" },
+  "build": {
+    "development": {
+      "developmentClient": true,
+      "distribution": "internal"
+    },
+    "preview": {
+      "distribution": "internal"
+    },
+    "production": {
+      "autoIncrement": true
+    }
+  }
+}
+```
+
+### Backend Deployment
+```bash
+cd backend
+
+# Run migrations
+npx prisma migrate deploy
+
+# Start server
+npm start
+```
+
+### Production Stack
+```
+Mobile:     EAS Build (iOS/Android)
+Backend:    Render
+Database:   Supabase PostgreSQL
+Storage:    Cloudinary (images, documents)
+Push:       Firebase Cloud Messaging
 ```
 
 ---

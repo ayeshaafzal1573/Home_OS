@@ -58,6 +58,8 @@ app.use((req, res) => {
 // Error handling middleware
 app.use(errorHandler);
 
+export { app };
+
 const PORT = env.PORT || '5000';
 
 async function startServer() {
@@ -99,4 +101,7 @@ process.on('SIGINT', async () => {
   process.exit(0);
 });
 
-startServer();
+// Only start server when running directly (not imported by Vercel)
+if (require.main === module) {
+  startServer();
+}
