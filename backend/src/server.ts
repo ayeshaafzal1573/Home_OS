@@ -31,6 +31,16 @@ app.use(cors({
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
+// Default route
+app.get('/', (req, res) => {
+  res.status(200).json({
+    name: 'Home OS API',
+    version: '1.0.0',
+    status: 'running',
+    timestamp: new Date(),
+  });
+});
+
 // Health Check
 app.get('/health', (req, res) => {
   res.status(200).json({ status: 'OK', timestamp: new Date() });
